@@ -6,5 +6,6 @@
   "assets": {
    "directory": ".",
 "binding": "ASSETS"
-  }
+  },
+  "previews": {}
 }
