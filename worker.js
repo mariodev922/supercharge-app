@@ -262,47 +262,44 @@ if (url.pathname === "/api/wallet-activity") {
     if (data.error) {
       throw new Error("Solana RPC error");
     }
- const firstSignature = data.result?.[0]?.signature;
+    if (!Array.isArray(data.result)) {
+      throw new Error("Solana RPC did not return a transaction list");
+    }
 
-let transactionDetails = null;
+    const firstSignature = data.result[0]?.signature;
+    let transactionDetails = null;
 
-if (firstSignature) {
-  const detailResponse = await fetch(env.HELIUS_RPC_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 2,
-      method: "getTransaction",
-      params: [
-        firstSignature,
-        {
-          encoding: "jsonParsed",
-          maxSupportedTransactionVersion: 1
+    if (firstSignature) {
+      try {
+        const detailResponse = await fetch(env.HELIUS_RPC_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 2,
+            method: "getTransaction",
+            params: [
+              firstSignature,
+              { encoding: "jsonParsed", maxSupportedTransactionVersion: 1 }
+            ]
+          }),
+          signal: AbortSignal.timeout(8000)
+        });
+
+        if (!detailResponse.ok) {
+          throw new Error(`Transaction details HTTP ${detailResponse.status}`);
         }
-      ]
-    }),
-    signal: AbortSignal.timeout(15000)
-  });
 
-  if (!detailResponse.ok) {
-  const errorText = await detailResponse.text();
-  throw new Error(
-    `Helius HTTP ${detailResponse.status}: ${errorText.slice(0, 200)}`
-  );
-}
-  const detailData = await detailResponse.json();
+        const detailData = await detailResponse.json();
+        if (detailData.error) {
+          throw new Error("Solana RPC could not return transaction details");
+        }
 
-  if (detailData.error) {
-  console.error("Helius transaction RPC error:", JSON.stringify(detailData.error));  
-  console.error("Transaction detail RPC error:", detailData.error);
-  transactionDetails = null;
-} else {
-  transactionDetails = detailData.result ?? null;
-}
-}  
+        transactionDetails = detailData.result ?? null;
+      } catch (error) {
+        console.error("Wallet transaction details unavailable:", error.message);
+      }
+    }
 
 let walletActivityAlert = null;
 let walletSOLChange = null;
@@ -331,7 +328,7 @@ walletSOLChange = Number(((after - before) / 1e9).toFixed(4));
   }
 }
 
-const transactions = (data.result ?? []).map(tx => ({
+const transactions = data.result.map(tx => ({
   signature: tx.signature,
   timestamp: tx.blockTime ?? null,
   status: tx.err ? "Failed" : "Success",
