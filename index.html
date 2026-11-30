@@ -615,12 +615,15 @@ item.appendChild(stats);
     box.textContent = "Could not load tokens. Try again.";
   }
 }
+let riskScanRequest = 0;
+
 async function scanRisk() {
+  const request = ++riskScanRequest;
   const token = document.getElementById("token").value.trim();
   const result = document.getElementById("riskResult");
 
   if (!token) {
-    result.textContent = "⚠️ Enter a Solana token address first.";
+    result.textContent = "⚠️ Enter a token address first.";
     return;
   }
 
@@ -642,6 +645,7 @@ if (!isSolanaAddress && !isEvmAddress) {
     if (!response.ok) throw new Error("Request failed");
 
     const data = await response.json();
+    if (request !== riskScanRequest) return;
     
 const matchingPairs = (data.pairs || []).filter(p =>
   p.chainId &&
@@ -726,16 +730,18 @@ const marketRiskRating =
       "Blockchain: " + pair.chainId + " | Exchange: " + (pair.dexId || "Unknown") + "\n" +
 "Selected Pool: " + (pair.pairAddress || "Unavailable") + "\n" +      
 "Selected Pool Rating: " + marketRiskRating + "\n" +
-"Based on selected pool liquidity and 24h trading volume only. Not an overall token safety rating.\n\n" +
+"Based on selected pool liquidity, reported token valuation and 24h trading volume. Not an overall token safety rating.\n\n" +
       "Liquidity: " + (liquidity == null ? "N/A" : "$" + liquidity.toLocaleString()) + "\n" +
       "24h Volume: " + (volume == null ? "N/A" : "$" + volume.toLocaleString()) + "\n" +
       "Market Cap/FDV: " + (marketCap == null ? "N/A" : "$" + marketCap.toLocaleString()) + "\n" +
 "Liquidity / Market Cap: " + (liquidityRatio == null ? "N/A" : liquidityRatio.toFixed(2) + "%") + "\n" +
      (warnings.length ? "⚠️ " + warnings.join("; ") : "No low-liquidity or low-volume flags detected.") +
-      "\nMarket data only. Contract, holder and liquidity-lock risks are not verified.";
+      "\nContract and liquidity-lock risks are not verified.";
 const holderData = pair.chainId === "solana"
   ? await getHolderConcentration(token)
   : { percentage: null, status: "Holder analysis currently available for Solana only" };
+
+if (request !== riskScanRequest) return;
 
 if (holderData && Number.isFinite(holderData.percentage)) {
   result.textContent +=
@@ -753,7 +759,9 @@ if (holderData && Number.isFinite(holderData.percentage)) {
     result.style.whiteSpace = "pre-line";
    
   } catch (error) {
-    result.textContent = "⚠️ Could not check market data. Try again.";
+    if (request === riskScanRequest) {
+      result.textContent = "⚠️ Could not check market data. Try again.";
+    }
   }
 }
 function checkHolderConcentration(top10Percent) {
