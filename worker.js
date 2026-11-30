@@ -1,34 +1,3 @@
-async function readHolderRpc(url, method, params, attempts = 1) {
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    let status;
-    let rpcCode;
-    let retryable = true;
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-        signal: AbortSignal.timeout(8000)
-      });
-      status = response.status;
-      if (response.ok) {
-        const data = await response.json();
-        if (!data.error && Object.hasOwn(data, "result")) return data.result;
-        rpcCode = data.error?.code;
-        retryable = rpcCode === undefined || rpcCode === 429 || rpcCode === -32005;
-      } else {
-        retryable = status === 408 || status === 429 || status >= 500;
-      }
-    } catch {
-      // Network failures, timeouts, and non-JSON responses can be transient.
-    }
-
-    console.warn("Holder RPC request failed", { method, attempt, status, rpcCode });
-    if (!retryable || attempt === attempts) return null;
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-}
-
 
 export default {
   async fetch(request, env) {
@@ -89,31 +58,60 @@ if (
       }
 
       try {
-        const rpcUrl = env.HELIUS_RPC_URL;
-        const accounts = await readHolderRpc(rpcUrl, "getTokenLargestAccounts", [mint], 2);
-        if (!Array.isArray(accounts?.value)) {
+        const response = await fetch(env.HELIUS_RPC_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "getTokenLargestAccounts",
+            params: [mint]
+          }),
+          signal: AbortSignal.timeout(8000)
+        });
+
+        const data = await response.json();
+const supplyResponse = await fetch(env.HELIUS_RPC_URL, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    jsonrpc: "2.0",
+    id: 2,
+    method: "getTokenSupply",
+    params: [mint]
+  }),
+  signal: AbortSignal.timeout(8000)
+});
+  const supplyData = await supplyResponse.json();      
+        if (!response.ok || data.error) {
           return Response.json(
             { error: "Unable to retrieve token holders." },
             { status: 502 }
           );
         }
 
-        const tokenAccounts = accounts.value;
-        const parsedEncoding = { encoding: "jsonParsed" };
-        const [supply, mintInfo, owners] = await Promise.all([
-          readHolderRpc(rpcUrl, "getTokenSupply", [mint]),
-          readHolderRpc(rpcUrl, "getAccountInfo", [mint, parsedEncoding]),
-          tokenAccounts.length
-            ? readHolderRpc(rpcUrl, "getMultipleAccounts", [
-                tokenAccounts.map(account => account.address),
-                parsedEncoding
-              ])
-            : { value: [] }
-        ]);
-        const mintAccount = mintInfo?.value;
+     
+const mintInfoResponse = await fetch(env.HELIUS_RPC_URL, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "getAccountInfo",
+    params: [mint, { encoding: "jsonParsed" }]
+  }),
+  signal: AbortSignal.timeout(8000)
+});
+
+const mintInfoData = mintInfoResponse.ok
+  ? await mintInfoResponse.json()
+  : null;
+
+const mintAccount = mintInfoData?.result?.value;
 const parsedMint = mintAccount?.data?.parsed;
 
 const mintAuthority =
+  !mintInfoData?.error &&
   parsedMint?.type === "mint" &&
   (parsedMint.info?.mintAuthority === null ||
    typeof parsedMint.info?.mintAuthority === "string")
@@ -122,6 +120,7 @@ const mintAuthority =
 
 
 const freezeAuthority =
+  !mintInfoData?.error &&
   parsedMint?.type === "mint" &&
   (parsedMint.info?.freezeAuthority === null ||
     typeof parsedMint.info?.freezeAuthority === "string")
@@ -129,8 +128,31 @@ const freezeAuthority =
     : "unknown";
 const totalSupplyRaw =
   parsedMint?.info?.supply ?? null;
-const ownerLookupSuccessful = Array.isArray(owners?.value);
-const accountOwners = ownerLookupSuccessful ? owners.value : [];
+  const tokenAccounts = data.result?.value ?? [];
+
+const ownerResponse = await fetch(env.HELIUS_RPC_URL, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "getMultipleAccounts",
+    params: [
+      tokenAccounts.map(account => account.address),
+      { encoding: "jsonParsed" }
+    ]
+  }),
+  signal: AbortSignal.timeout(8000)
+});
+
+const ownerData = ownerResponse.ok
+  ? await ownerResponse.json()
+  : null;
+
+const accountOwners = ownerData?.result?.value ?? []; 
+const ownerLookupSuccessful = ownerResponse.ok && Array.isArray(ownerData?.result?.value);
 const ownerCounts = {};
 
 const ownerBalances = {};
@@ -195,7 +217,9 @@ accountLabel:
   
 })),
 
-          totalSupply: supply?.value ?? null
+          totalSupply: supplyResponse.ok && !supplyData.error
+  ? supplyData.result?.value ?? null
+  : null
         });
       } catch (error) {
         return Response.json(
