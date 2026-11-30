@@ -1807,6 +1807,8 @@ encodeURIComponent(wallet)
     if (request !== walletActivityRequest) return;
     results.replaceChildren();
 
+    const transactions = data.transactions || [];
+
 if (data.walletActivityAlert) {
   const alert = document.createElement("div");
 
@@ -1819,7 +1821,12 @@ if (data.walletActivityAlert) {
   alert.style.color = "#ffd38a";
 
   const title = document.createElement("strong");
-  title.textContent = "⚠️ Wallet Activity Notice";
+  const { type, amountSOL } = data.walletActivityAlert;
+  title.textContent = type === "large_sol_balance_decrease" && Number.isFinite(amountSOL)
+    ? "⚠️ Large SOL balance decrease · " + amountSOL.toLocaleString(undefined, {
+        maximumFractionDigits: 4
+      }) + " SOL"
+    : "⚠️ Wallet Activity Notice";
 
   const message = document.createElement("p");
   message.textContent = data.walletActivityAlert.message;
@@ -1827,6 +1834,19 @@ if (data.walletActivityAlert) {
 
   alert.appendChild(title);
   alert.appendChild(message);
+  const latestTransaction = transactions[0];
+  if (latestTransaction?.signature) {
+    const link = document.createElement("a");
+    link.href = "https://solscan.io/tx/" + encodeURIComponent(latestTransaction.signature);
+    link.textContent = "View latest transaction on Solscan";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.style.color = "inherit";
+    link.style.display = "inline-block";
+    link.style.marginTop = "8px";
+    alert.appendChild(link);
+  }
+
   results.appendChild(alert);
 }
 if (typeof data.walletSOLChange === "number") {
@@ -1849,7 +1869,6 @@ if (typeof data.walletSOLChange === "number") {
 
   results.appendChild(balance);
 }
-    const transactions = data.transactions || [];
 
     if (transactions.length === 0) {
       results.textContent = "No recent transactions found.";
