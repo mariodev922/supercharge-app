@@ -32,16 +32,29 @@ function publicKeyBytes(value) {
   return bytes;
 }
 
+class DevnetPreparationError extends Error {}
+
 async function rpc(method, params) {
-  const response = await fetch(RPC, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    signal: AbortSignal.timeout(8000)
-  });
-  const body = await response.json();
-  if (!response.ok || body.error || !body.result) throw new Error("Devnet RPC unavailable.");
-  return body.result;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(RPC, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: AbortSignal.timeout(5000)
+      });
+      if (response.status === 429 || response.status >= 500) continue;
+      if (!response.ok) break;
+      const body = await response.json();
+      if (body.result) return body.result;
+      if (body.error?.code !== -32005) break;
+    } catch {
+      // These calls only read Devnet data, so retrying cannot submit a transaction.
+    }
+  }
+  throw new DevnetPreparationError(method === "getTokenAccountsByOwner"
+    ? "Could not read your test USDC balance from Solana Devnet."
+    : "Could not get a recent blockhash from Solana Devnet.");
 }
 
 async function prepareTransaction(db, reference, payer) {
@@ -99,8 +112,10 @@ export async function handleBoostDevnet(request, env) {
   }
 
   const body = await request.json().catch(() => null);
+  let stage = "read the checkout request";
   try {
     if (body?.action === "create" && typeof body.tokenMint === "string" && ADDRESS.test(body.tokenMint)) {
+      stage = "create the Devnet order";
       const reference = await createBoostPaymentOrder(db, {
         recipient, owner, amount: AMOUNT, tokenMint: body.tokenMint,
         durationSeconds: DURATION, network: "devnet"
@@ -112,17 +127,20 @@ export async function handleBoostDevnet(request, env) {
     }
     if (body?.action === "prepare" && typeof body.reference === "string" &&
       REFERENCE.test(body.reference) && typeof body.payer === "string" && ADDRESS.test(body.payer)) {
+      stage = "prepare the unsigned Devnet transaction";
       const transaction = await prepareTransaction(db, body.reference, body.payer);
       return transaction
         ? json({ transaction, chain: "solana:devnet" })
         : json({ error: "Use a separate Devnet wallet with at least 10 test USDC." }, 409);
     }
     if (body?.action === "verify" && typeof body.reference === "string" && REFERENCE.test(body.reference)) {
+      stage = "check the Devnet payment";
       const result = await verifyBoostPayment(db, RPC, body.reference, body.signature, fetch, MINT);
       return json({ result });
     }
     return json({ error: "Invalid Devnet checkout request." }, 400);
-  } catch {
-    return json({ error: "Devnet checkout is temporarily unavailable." }, 503);
+  } catch (error) {
+    const message = error instanceof DevnetPreparationError ? error.message : "BOOST could not " + stage + ".";
+    return json({ error: message }, 503);
   }
 }
