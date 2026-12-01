@@ -1052,7 +1052,7 @@ item.style.marginBottom = "16px";
  <p id="boostPreviewMarket" style="color:#a8bed4;"></p>
   <p style="color:#a8bed4;">Sponsored • Preview only • Not published</p>
   <form id="boostPaymentSimulator" hidden style="margin-top:18px;">
-    <p>Payment simulation · 1 test USDC</p>
+    <p>Payment simulation · 10 test USDC for 24 hours</p>
     <label for="boostPaymentScenario">Payment outcome</label>
     <select id="boostPaymentScenario">
       <option value="exact">Correct amount</option>
@@ -1118,12 +1118,14 @@ boostPaymentForm.addEventListener("submit", async event => {
 
   try {
     if (!boostPaymentReference) {
-      const { reference } = await requestBoostPaymentSimulation({ action: "create" });
+      const { reference } = await requestBoostPaymentSimulation({
+        action: "create", tokenMint: document.getElementById("boostPreviewToken").textContent
+      });
       if (attempt !== boostPaymentAttempt) return;
       boostPaymentReference = reference;
       boostPaymentReset.hidden = false;
     }
-    const { result } = await requestBoostPaymentSimulation({
+    const { result, listing } = await requestBoostPaymentSimulation({
       action: "verify", reference: boostPaymentReference, scenario
     });
     if (attempt !== boostPaymentAttempt) return;
@@ -1135,6 +1137,10 @@ boostPaymentForm.addEventListener("submit", async event => {
       already_paid: "This test order already has a verified payment."
     };
     boostPaymentStatus.textContent = messages[result] || "Start a new test order and try again.";
+    if (listing) {
+      const end = new Date(listing.endsAt * 1000);
+      boostPaymentStatus.textContent += " Your test listing ends " + end.toLocaleString() + ".";
+    }
   } catch {
     if (attempt === boostPaymentAttempt) {
       boostPaymentStatus.textContent = "Payment simulation unavailable. Try again shortly.";
