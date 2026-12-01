@@ -8,11 +8,13 @@ const MAX_TOKEN_AMOUNT = (1n << 64n) - 1n;
 
 // Amounts are integer millionths of a USDC. The receiving token account
 // is provisioned before accepting payments and is distinct from its owner.
-export async function createBoostPaymentOrder(db, { recipient, owner, amount }) {
+export async function createBoostPaymentOrder(db, { recipient, owner, amount, tokenMint, durationSeconds }) {
   if (
     typeof recipient !== "string" || !ADDRESS.test(recipient) ||
     typeof owner !== "string" || !ADDRESS.test(owner) ||
     typeof amount !== "string" || !AMOUNT.test(amount) ||
+    typeof tokenMint !== "string" || !ADDRESS.test(tokenMint) ||
+    !Number.isSafeInteger(durationSeconds) || durationSeconds <= 0 ||
     amount === "0" || BigInt(amount) > MAX_TOKEN_AMOUNT
   ) {
     throw new TypeError("Invalid BOOST payment terms");
@@ -20,8 +22,10 @@ export async function createBoostPaymentOrder(db, { recipient, owner, amount }) 
 
   const reference = `boost:${crypto.randomUUID()}`;
   await db.prepare(
-    "INSERT INTO boost_payment_orders (reference, recipient, owner, amount) VALUES (?, ?, ?, ?)"
-  ).bind(reference, recipient, owner, amount).run();
+    `INSERT INTO boost_payment_orders
+       (reference, recipient, owner, amount, token_mint, listing_duration_seconds)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).bind(reference, recipient, owner, amount, tokenMint, durationSeconds).run();
   return reference;
 }
 
@@ -94,7 +98,7 @@ export async function verifyBoostPayment(db, rpcUrl, reference, signature, rpcFe
   // The unique signature constraint and conditional update apply together,
   // including when the same signature or order is submitted concurrently.
   const payment = await db.prepare(
-    `UPDATE OR IGNORE boost_payment_orders SET signature = ?
+    `UPDATE OR IGNORE boost_payment_orders SET signature = ?, verified_at = unixepoch()
      WHERE reference = ? AND signature IS NULL RETURNING signature`
   ).bind(signature, reference).first();
   if (payment) return "verified";
