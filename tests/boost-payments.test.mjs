@@ -23,7 +23,8 @@ async function setup(t) {
         bind(...values) {
           return {
             async run() { return statement.run(...values); },
-            async first() { return statement.get(...values) ?? null; }
+            async first() { return statement.get(...values) ?? null; },
+            async all() { return { results: statement.all(...values) }; }
           };
         }
       };
@@ -137,7 +138,8 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
     if (!elements.has(id)) {
       const listeners = new Map();
       elements.set(id, {
-        hidden: true, style: {},
+        hidden: true, style: {}, children: [],
+        replaceChildren(...children) { this.children = children; },
         addEventListener(type, listener) { listeners.set(type, listener); },
         dispatch(type) { return listeners.get(type)({ preventDefault() {} }); }
       });
@@ -149,7 +151,14 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const script = app.match(/<script>\s*(let boostLookupRequest = 0;[\s\S]*?)<\/script>/)[1];
   runInNewContext(script, {
-    document: { getElementById },
+    document: {
+      getElementById,
+      createElement() {
+        return { children: [], append(...children) { this.children.push(...children); } };
+      }
+    },
+    setTimeout(callback, milliseconds) { return setTimeout(callback, milliseconds).unref(); },
+    clearTimeout,
     fetch(path, options = {}) {
       if (options.body) calls.push(JSON.parse(options.body));
       const url = new URL(path, endpoint);
@@ -186,6 +195,9 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   assert.equal(order.amount, "10000000");
   assert.equal(order.listing_duration_seconds, 86400);
   assert(order.verified_at > 0);
+  const sponsored = getElementById("boostSponsoredListings");
+  assert.equal(sponsored.children.length, 1);
+  assert.equal(sponsored.children[0].children[0].textContent, recipient);
   assert.equal(calls.filter(call => call.action === "create").length, 1);
   assert(calls.slice(1).every(call => call.reference === firstReference));
 
@@ -196,6 +208,11 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   assert.match(status.textContent, /^Simulated payment verified\. Your test listing ends /);
   assert.equal(calls.filter(call => call.action === "create").length, 2);
   assert.notEqual(calls.at(-1).reference, firstReference);
+
+  assert.equal(sponsored.children.length, 1, "Repeated promotions show one listing per token");
+  await db.prepare("UPDATE boost_payment_orders SET verified_at = unixepoch() - 86400").bind().run();
+  const publicPreview = await worker.fetch(new Request(endpoint), env);
+  assert.deepEqual(await publicPreview.json(), { enabled: true, listings: [] });
 
   getElementById("boostToken").dispatch("input");
   assert.equal(status.textContent, "");
