@@ -1293,10 +1293,10 @@ boostDevnetForm.addEventListener("submit", async event => {
         const [signed] = await signer.signAndSendTransaction({ account, chain: boostDevnetChain, transaction });
         signature = boostSignatureBase58(signed.signature);
       } else {
-        // The Worker builds this message with a blockhash from Devnet.
+        // Phantom mobile deserializes a full wire transaction, including the signature slot.
         const signed = await provider.request({
           method: "signAndSendTransaction",
-          params: { message: boostSignatureBase58(transaction.subarray(65)) }
+          params: { message: boostSignatureBase58(transaction) }
         });
         signature = signed.signature;
       }
