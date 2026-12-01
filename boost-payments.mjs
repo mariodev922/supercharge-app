@@ -8,7 +8,7 @@ const MAX_TOKEN_AMOUNT = (1n << 64n) - 1n;
 
 // Amounts are integer millionths of a USDC. The receiving token account
 // is provisioned before accepting payments and is distinct from its owner.
-export async function createBoostPaymentOrder(db, { recipient, owner, amount, tokenMint, durationSeconds }) {
+export async function createBoostPaymentOrder(db, { recipient, owner, amount, tokenMint, durationSeconds, network = "simulation" }) {
   if (
     typeof recipient !== "string" || !ADDRESS.test(recipient) ||
     typeof owner !== "string" || !ADDRESS.test(owner) ||
@@ -20,7 +20,8 @@ export async function createBoostPaymentOrder(db, { recipient, owner, amount, to
     throw new TypeError("Invalid BOOST payment terms");
   }
 
-  const reference = `boost:${crypto.randomUUID()}`;
+  const prefix = network === "devnet" ? "boost-devnet" : "boost";
+  const reference = `${prefix}:${crypto.randomUUID()}`;
   await db.prepare(
     `INSERT INTO boost_payment_orders
        (reference, recipient, owner, amount, token_mint, listing_duration_seconds)
@@ -29,11 +30,11 @@ export async function createBoostPaymentOrder(db, { recipient, owner, amount, to
   return reference;
 }
 
-function tokenAmount(balances, accountIndex, owner) {
+function tokenAmount(balances, accountIndex, owner, mint) {
   const balance = balances?.find(entry => entry.accountIndex === accountIndex);
   const amount = balance?.uiTokenAmount?.amount;
   if (
-    balance?.mint === USDC_MINT && balance.owner === owner &&
+    balance?.mint === mint && balance.owner === owner &&
     balance.programId === SPL_TOKEN && balance.uiTokenAmount?.decimals === 6 &&
     typeof amount === "string" && AMOUNT.test(amount) && BigInt(amount) <= MAX_TOKEN_AMOUNT
   ) {
@@ -42,7 +43,7 @@ function tokenAmount(balances, accountIndex, owner) {
   return null;
 }
 
-function matchesPayment(result, order, signature) {
+function matchesPayment(result, order, signature, mint) {
   const { meta, transaction } = result;
   if (meta?.err !== null || transaction?.signatures?.[0] !== signature) return false;
 
@@ -53,8 +54,8 @@ function matchesPayment(result, order, signature) {
   const accountIndex = accountKeys?.findIndex(key => key.pubkey === order.recipient && key.writable);
   if (accountIndex == null || accountIndex < 0) return false;
 
-  const before = tokenAmount(meta.preTokenBalances, accountIndex, order.owner);
-  const after = tokenAmount(meta.postTokenBalances, accountIndex, order.owner);
+  const before = tokenAmount(meta.preTokenBalances, accountIndex, order.owner, mint);
+  const after = tokenAmount(meta.postTokenBalances, accountIndex, order.owner, mint);
   return before !== null && after !== null && after - before === BigInt(order.amount);
 }
 
@@ -82,7 +83,7 @@ async function readFinalizedTransaction(rpcUrl, signature, rpcFetch) {
   return payload.result;
 }
 
-export async function verifyBoostPayment(db, rpcUrl, reference, signature, rpcFetch = fetch) {
+export async function verifyBoostPayment(db, rpcUrl, reference, signature, rpcFetch = fetch, mint = USDC_MINT) {
   if (typeof signature !== "string" || !SIGNATURE.test(signature)) return "invalid_signature";
 
   const order = await db.prepare(
@@ -93,7 +94,7 @@ export async function verifyBoostPayment(db, rpcUrl, reference, signature, rpcFe
 
   const result = await readFinalizedTransaction(rpcUrl, signature, rpcFetch);
   if (result === null) return "pending";
-  if (!matchesPayment(result, order, signature)) return "payment_mismatch";
+  if (!matchesPayment(result, order, signature, mint)) return "payment_mismatch";
 
   // The unique signature constraint and conditional update apply together,
   // including when the same signature or order is submitted concurrently.
