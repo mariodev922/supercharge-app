@@ -2,6 +2,9 @@ import { createBoostPaymentOrder, verifyBoostPayment } from "./boost-payments.mj
 
 const RPC = "https://api.devnet.solana.com";
 const MINT = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const AMOUNT = "10000000";
 const DURATION = 86400;
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -9,6 +12,72 @@ const REFERENCE = /^boost-devnet:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function publicKeyBytes(value) {
+  let number = 0n;
+  for (const char of value) {
+    const digit = BASE58.indexOf(char);
+    if (digit < 0) throw new Error("Invalid Solana address.");
+    number = number * 58n + BigInt(digit);
+  }
+  const bytes = new Uint8Array(32);
+  let index = bytes.length;
+  while (number > 0n && index > 0) {
+    bytes[--index] = Number(number & 255n);
+    number >>= 8n;
+  }
+  const leadingZeros = value.match(/^1*/)[0].length;
+  if (number || leadingZeros !== index) throw new Error("Invalid Solana address.");
+  return bytes;
+}
+
+async function rpc(method, params) {
+  const response = await fetch(RPC, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    signal: AbortSignal.timeout(8000)
+  });
+  const body = await response.json();
+  if (!response.ok || body.error || !body.result) throw new Error("Devnet RPC unavailable.");
+  return body.result;
+}
+
+async function prepareTransaction(db, reference, payer) {
+  const order = await db.prepare(
+    "SELECT owner, recipient, amount, signature FROM boost_payment_orders WHERE reference = ?"
+  ).bind(reference).first();
+  if (!order || order.signature || order.owner === payer) return null;
+  const payerKey = publicKeyBytes(payer);
+  const { value: accounts } = await rpc("getTokenAccountsByOwner", [
+    payer, { mint: MINT }, { encoding: "jsonParsed", commitment: "confirmed" }
+  ]);
+  const source = accounts.find(({ account, pubkey }) => {
+    const info = account.data.parsed.info;
+    return pubkey !== order.recipient && account.owner === TOKEN_PROGRAM &&
+      info.owner === payer && info.mint === MINT && info.state === "initialized" &&
+      BigInt(info.tokenAmount.amount) >= BigInt(order.amount);
+  });
+  if (!source) return null;
+
+  const { value: { blockhash } } = await rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
+  const transfer = new Uint8Array(10);
+  transfer[0] = 12; // SPL Token TransferChecked
+  new DataView(transfer.buffer).setBigUint64(1, BigInt(order.amount), true);
+  transfer[9] = 6;
+  const memo = new TextEncoder().encode(reference);
+  const keys = [source.pubkey, order.recipient, MINT, TOKEN_PROGRAM, MEMO_PROGRAM];
+  // Legacy message with one signer, two writable token accounts, and three readonly keys.
+  const bytes = Uint8Array.from([
+    1, ...new Uint8Array(64), 1, 0, 3, 6,
+    ...payerKey, ...keys.flatMap(key => [...publicKeyBytes(key)]),
+    ...publicKeyBytes(blockhash),
+    2,
+    4, 4, 1, 3, 2, 0, transfer.length, ...transfer,
+    5, 1, 0, memo.length, ...memo
+  ]);
+  return btoa(String.fromCharCode(...bytes));
 }
 
 export async function handleBoostDevnet(request, env) {
@@ -40,6 +109,13 @@ export async function handleBoostDevnet(request, env) {
         network: "devnet", reference, memo: reference, recipient, owner, mint: MINT,
         amount: AMOUNT, decimals: 6, durationSeconds: DURATION
       }, 201);
+    }
+    if (body?.action === "prepare" && typeof body.reference === "string" &&
+      REFERENCE.test(body.reference) && typeof body.payer === "string" && ADDRESS.test(body.payer)) {
+      const transaction = await prepareTransaction(db, body.reference, body.payer);
+      return transaction
+        ? json({ transaction, chain: "solana:devnet" })
+        : json({ error: "Use a separate Devnet wallet with at least 10 test USDC." }, 409);
     }
     if (body?.action === "verify" && typeof body.reference === "string" && REFERENCE.test(body.reference)) {
       const result = await verifyBoostPayment(db, RPC, body.reference, body.signature, fetch, MINT);
