@@ -36,6 +36,7 @@ function publicKeyBytes(value) {
 class DevnetPreparationError extends Error {}
 
 async function rpc(method, params) {
+  const failures = [];
   for (const endpoint of [RPC, FALLBACK_RPC]) {
     try {
       const response = await fetch(endpoint, {
@@ -44,17 +45,20 @@ async function rpc(method, params) {
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
         signal: AbortSignal.timeout(5000)
       });
-      if (response.status === 429 || response.status >= 500) continue;
-      if (!response.ok) continue;
+      if (!response.ok) {
+        failures.push("HTTP " + response.status);
+        continue;
+      }
       const body = await response.json();
       if (body.result) return body.result;
-    } catch {
-      // These calls only read Devnet data, so retrying cannot submit a transaction.
+      failures.push(Number.isInteger(body.error?.code) ? "RPC " + body.error.code : "invalid response");
+    } catch (error) {
+      failures.push(error.name === "TimeoutError" || error.name === "AbortError" ? "timed out" : "connection failed");
     }
   }
   throw new DevnetPreparationError(method === "getTokenAccountsByOwner"
-    ? "Could not read your test USDC balance from Solana Devnet."
-    : "Could not get a recent blockhash from Solana Devnet.");
+    ? "Could not read your test USDC balance from Solana Devnet (" + failures.join(", ") + ")."
+    : "Could not get a recent blockhash from Solana Devnet (" + failures.join(", ") + ").");
 }
 
 async function fetchPaymentTransaction(endpoint, options) {
