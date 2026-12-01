@@ -116,3 +116,79 @@ test("handles missing transactions, invalid signatures and RPC outages", async t
   );
   assert.equal(await verify(), "verified");
 });
+
+test("BOOST preview form creates and verifies test orders through the Worker", async t => {
+  const { runInNewContext } = await import("node:vm");
+  const { default: worker } = await import("../worker.js");
+  const { db } = await setup(t);
+  const endpoint = "https://supercharge.example/api/boost-payment-preview";
+  const disabled = await worker.fetch(new Request(endpoint), { BOOST_PREVIEW_DB: db });
+  assert.equal(disabled.status, 404);
+
+  const env = { BOOST_PREVIEW_DB: db, BOOST_PAYMENT_PREVIEW: "enabled" };
+  const forbidden = await worker.fetch(new Request(endpoint, {
+    method: "POST", headers: { origin: "https://other.example" }
+  }), env);
+  assert.equal(forbidden.status, 403);
+
+  const elements = new Map();
+  function getElementById(id) {
+    if (!elements.has(id)) {
+      const listeners = new Map();
+      elements.set(id, {
+        hidden: true, style: {},
+        addEventListener(type, listener) { listeners.set(type, listener); },
+        dispatch(type) { return listeners.get(type)({ preventDefault() {} }); }
+      });
+    }
+    return elements.get(id);
+  }
+
+  const calls = [];
+  const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const script = app.match(/<script>\s*(let boostLookupRequest = 0;[\s\S]*?)<\/script>/)[1];
+  runInNewContext(script, {
+    document: { getElementById },
+    fetch(path, options = {}) {
+      if (options.body) calls.push(JSON.parse(options.body));
+      const url = new URL(path, endpoint);
+      const headers = new Headers(options.headers);
+      headers.set("origin", url.origin);
+      return worker.fetch(new Request(url, { ...options, headers }), env);
+    }
+  });
+  await new Promise(resolve => setImmediate(resolve));
+
+  const form = getElementById("boostPaymentSimulator");
+  const scenario = getElementById("boostPaymentScenario");
+  const status = getElementById("boostPaymentStatus");
+  const reset = getElementById("boostResetPayment");
+  assert.equal(form.hidden, false);
+
+  for (const [value, message] of [
+    ["pending", "Simulated transaction is awaiting finalization."],
+    ["wrong_amount", "Simulated payment rejected. The amount was incorrect."],
+    ["exact", "Simulated payment verified."],
+    ["exact", "Simulated payment verified."],
+    ["wrong_amount", "This test order already has a verified payment."]
+  ]) {
+    scenario.value = value;
+    await form.dispatch("submit");
+    assert.equal(status.textContent, message);
+  }
+  const firstReference = calls[1].reference;
+  assert.equal(calls.filter(call => call.action === "create").length, 1);
+  assert(calls.slice(1).every(call => call.reference === firstReference));
+
+  reset.dispatch("click");
+  assert.equal(status.textContent, "");
+  scenario.value = "exact";
+  await form.dispatch("submit");
+  assert.equal(status.textContent, "Simulated payment verified.");
+  assert.equal(calls.filter(call => call.action === "create").length, 2);
+  assert.notEqual(calls.at(-1).reference, firstReference);
+
+  getElementById("boostToken").dispatch("input");
+  assert.equal(status.textContent, "");
+  assert.equal(getElementById("boostPreview").style.display, "none");
+});
