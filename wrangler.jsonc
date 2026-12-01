@@ -1,11 +1,21 @@
-
 {
-"main": "worker.js",
+  "main": "worker.js",
   "name": "supercharge-app",
   "compatibility_date": "2026-10-21",
   "assets": {
-   "directory": ".",
-"binding": "ASSETS"
+    "directory": ".",
+    "binding": "ASSETS"
   },
-  "previews": {}
+  "previews": {
+    "vars": {
+      "BOOST_PAYMENT_PREVIEW": "enabled"
+    },
+    "d1_databases": [
+      {
+        "binding": "BOOST_PREVIEW_DB",
+        "database_name": "supercharge-boost-preview",
+        "database_id": "580167b9-ae43-466f-b8a4-732fd78f4bff"
+      }
+    ]
+  }
 }
