@@ -15,6 +15,7 @@ async function setup(t) {
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
   sqlite.exec(readFileSync(new URL("../migrations/0001_boost_payment_orders.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("../migrations/0002_boost_listing_terms.sql", import.meta.url), "utf8"));
   const db = {
     prepare(sql) {
       const statement = sqlite.prepare(sql);
@@ -28,7 +29,7 @@ async function setup(t) {
       };
     }
   };
-  const createOrder = () => createBoostPaymentOrder(db, { recipient, owner, amount: "1000000" });
+  const createOrder = () => createBoostPaymentOrder(db, { recipient, owner, amount: "1000000", tokenMint: recipient, durationSeconds: 86400 });
   const reference = await createOrder();
   const balance = {
     accountIndex: 1,
@@ -164,6 +165,7 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   const status = getElementById("boostPaymentStatus");
   const reset = getElementById("boostResetPayment");
   assert.equal(form.hidden, false);
+  getElementById("boostPreviewToken").textContent = recipient;
 
   for (const [value, message] of [
     ["pending", "Simulated transaction is awaiting finalization."],
@@ -174,9 +176,16 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   ]) {
     scenario.value = value;
     await form.dispatch("submit");
-    assert.equal(status.textContent, message);
+    assert(status.textContent.startsWith(message));
   }
   const firstReference = calls[1].reference;
+  const order = await db.prepare(
+    "SELECT token_mint, amount, listing_duration_seconds, verified_at FROM boost_payment_orders WHERE reference = ?"
+  ).bind(firstReference).first();
+  assert.equal(order.token_mint, recipient);
+  assert.equal(order.amount, "10000000");
+  assert.equal(order.listing_duration_seconds, 86400);
+  assert(order.verified_at > 0);
   assert.equal(calls.filter(call => call.action === "create").length, 1);
   assert(calls.slice(1).every(call => call.reference === firstReference));
 
@@ -184,7 +193,7 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   assert.equal(status.textContent, "");
   scenario.value = "exact";
   await form.dispatch("submit");
-  assert.equal(status.textContent, "Simulated payment verified.");
+  assert.match(status.textContent, /^Simulated payment verified\. Your test listing ends /);
   assert.equal(calls.filter(call => call.action === "create").length, 2);
   assert.notEqual(calls.at(-1).reference, firstReference);
 
