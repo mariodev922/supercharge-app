@@ -1,6 +1,7 @@
 import { createBoostPaymentOrder, verifyBoostPayment } from "./boost-payments.mjs";
 
 const RPC = "https://api.devnet.solana.com";
+const FALLBACK_RPC = "https://solana-devnet.api.onfinality.io/public";
 const MINT = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
@@ -35,19 +36,18 @@ function publicKeyBytes(value) {
 class DevnetPreparationError extends Error {}
 
 async function rpc(method, params) {
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (const endpoint of [RPC, FALLBACK_RPC]) {
     try {
-      const response = await fetch(RPC, {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
         signal: AbortSignal.timeout(5000)
       });
       if (response.status === 429 || response.status >= 500) continue;
-      if (!response.ok) break;
+      if (!response.ok) continue;
       const body = await response.json();
       if (body.result) return body.result;
-      if (body.error?.code !== -32005) break;
     } catch {
       // These calls only read Devnet data, so retrying cannot submit a transaction.
     }
@@ -55,6 +55,16 @@ async function rpc(method, params) {
   throw new DevnetPreparationError(method === "getTokenAccountsByOwner"
     ? "Could not read your test USDC balance from Solana Devnet."
     : "Could not get a recent blockhash from Solana Devnet.");
+}
+
+async function fetchPaymentTransaction(endpoint, options) {
+  try {
+    const response = await fetch(endpoint, { ...options, signal: AbortSignal.timeout(5000) });
+    if (response.ok && !(await response.clone().json()).error) return response;
+  } catch {
+    // Verification can retry the read against another Devnet provider.
+  }
+  return fetch(FALLBACK_RPC, { ...options, signal: AbortSignal.timeout(5000) });
 }
 
 async function prepareTransaction(db, reference, payer) {
@@ -135,7 +145,7 @@ export async function handleBoostDevnet(request, env) {
     }
     if (body?.action === "verify" && typeof body.reference === "string" && REFERENCE.test(body.reference)) {
       stage = "check the Devnet payment";
-      const result = await verifyBoostPayment(db, RPC, body.reference, body.signature, fetch, MINT);
+      const result = await verifyBoostPayment(db, RPC, body.reference, body.signature, fetchPaymentTransaction, MINT);
       return json({ result });
     }
     return json({ error: "Invalid Devnet checkout request." }, 400);
