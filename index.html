@@ -1263,25 +1263,44 @@ boostDevnetForm.addEventListener("submit", async event => {
       const wallet = boostPhantomWallet;
       const connect = wallet?.features["standard:connect"];
       const signer = wallet?.features["solana:signAndSendTransaction"];
-      if (!connect || !signer) throw new Error("Open this preview inside the Phantom app.");
-      const { accounts } = await connect.connect();
-      const account = accounts[0];
-      if (!account?.chains.includes(boostDevnetChain)) {
-        throw new Error("Select Solana Devnet in Phantom before paying.");
+      const provider = window.phantom?.solana;
+      let account;
+      let payer;
+      if (connect && signer) {
+        const { accounts } = await connect.connect();
+        account = accounts[0];
+        if (!account?.chains.includes(boostDevnetChain)) {
+          throw new Error("Select Solana Devnet in Phantom before paying.");
+        }
+        payer = account.address;
+      } else if (provider?.isPhantom && typeof provider.request === "function") {
+        const connection = await provider.connect();
+        payer = connection.publicKey.toString();
+      } else {
+        throw new Error("Phantom’s wallet interface was not detected.");
       }
       const order = await boostDevnetRequest({ action: "create", tokenMint });
       const prepared = await boostDevnetRequest({
-        action: "prepare", reference: order.reference, payer: account.address
+        action: "prepare", reference: order.reference, payer
       });
       if (order.network !== "devnet" || prepared.chain !== boostDevnetChain) {
         throw new Error("The payment could not be prepared for Solana Devnet.");
       }
       boostDevnetStatus.textContent = "Review the test transfer in Phantom.";
-      const [signed] = await signer.signAndSendTransaction({
-        account, chain: boostDevnetChain,
-        transaction: Uint8Array.from(atob(prepared.transaction), character => character.charCodeAt(0))
-      });
-      payment = { reference: order.reference, signature: boostSignatureBase58(signed.signature) };
+      const transaction = Uint8Array.from(atob(prepared.transaction), character => character.charCodeAt(0));
+      let signature;
+      if (account) {
+        const [signed] = await signer.signAndSendTransaction({ account, chain: boostDevnetChain, transaction });
+        signature = boostSignatureBase58(signed.signature);
+      } else {
+        // The Worker builds this message with a blockhash from Devnet.
+        const signed = await provider.request({
+          method: "signAndSendTransaction",
+          params: { message: boostSignatureBase58(transaction.subarray(65)) }
+        });
+        signature = signed.signature;
+      }
+      payment = { reference: order.reference, signature };
       sessionStorage.setItem(storageKey, JSON.stringify(payment));
     }
 
