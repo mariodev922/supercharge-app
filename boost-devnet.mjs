@@ -35,9 +35,9 @@ function publicKeyBytes(value) {
 
 class DevnetPreparationError extends Error {}
 
-async function rpc(method, params) {
+async function rpc(endpoints, method, params) {
   const failures = [];
-  for (const endpoint of [RPC, FALLBACK_RPC]) {
+  for (const endpoint of endpoints) {
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -61,23 +61,25 @@ async function rpc(method, params) {
     : "Could not get a recent blockhash from Solana Devnet (" + failures.join(", ") + ").");
 }
 
-async function fetchPaymentTransaction(endpoint, options) {
-  try {
-    const response = await fetch(endpoint, { ...options, signal: AbortSignal.timeout(5000) });
-    if (response.ok && !(await response.clone().json()).error) return response;
-  } catch {
-    // Verification can retry the read against another Devnet provider.
+async function fetchPaymentTransaction(endpoints, options) {
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetch(endpoint, { ...options, signal: AbortSignal.timeout(5000) });
+      if (response.ok && !(await response.clone().json()).error) return response;
+    } catch {
+      // Verification can retry the read against another Devnet provider.
+    }
   }
-  return fetch(FALLBACK_RPC, { ...options, signal: AbortSignal.timeout(5000) });
+  throw new Error("Devnet transaction lookup failed.");
 }
 
-async function prepareTransaction(db, reference, payer) {
+async function prepareTransaction(db, reference, payer, endpoints) {
   const order = await db.prepare(
     "SELECT owner, recipient, amount, signature FROM boost_payment_orders WHERE reference = ?"
   ).bind(reference).first();
   if (!order || order.signature || order.owner === payer) return null;
   const payerKey = publicKeyBytes(payer);
-  const { value: accounts } = await rpc("getTokenAccountsByOwner", [
+  const { value: accounts } = await rpc(endpoints, "getTokenAccountsByOwner", [
     payer, { mint: MINT }, { encoding: "jsonParsed", commitment: "confirmed" }
   ]);
   const source = accounts.find(({ account, pubkey }) => {
@@ -88,7 +90,7 @@ async function prepareTransaction(db, reference, payer) {
   });
   if (!source) return null;
 
-  const { value: { blockhash } } = await rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
+  const { value: { blockhash } } = await rpc(endpoints, "getLatestBlockhash", [{ commitment: "confirmed" }]);
   const transfer = new Uint8Array(10);
   transfer[0] = 12; // SPL Token TransferChecked
   new DataView(transfer.buffer).setBigUint64(1, BigInt(order.amount), true);
@@ -110,6 +112,9 @@ async function prepareTransaction(db, reference, payer) {
 export async function handleBoostDevnet(request, env) {
   const db = env.BOOST_PREVIEW_DB;
   const owner = env.BOOST_DEVNET_OWNER;
+  const key = env.BOOST_DEVNET_HELIUS_KEY?.trim();
+  const endpoints = [RPC, FALLBACK_RPC];
+  if (key) endpoints.unshift("https://devnet.helius-rpc.com/?api-key=" + encodeURIComponent(key));
   const recipient = env.BOOST_DEVNET_RECIPIENT;
   if (!db || env.BOOST_DEVNET !== "enabled" || !owner || !recipient) {
     return json({ enabled: false }, 404);
@@ -142,14 +147,14 @@ export async function handleBoostDevnet(request, env) {
     if (body?.action === "prepare" && typeof body.reference === "string" &&
       REFERENCE.test(body.reference) && typeof body.payer === "string" && ADDRESS.test(body.payer)) {
       stage = "prepare the unsigned Devnet transaction";
-      const transaction = await prepareTransaction(db, body.reference, body.payer);
+      const transaction = await prepareTransaction(db, body.reference, body.payer, endpoints);
       return transaction
         ? json({ transaction, chain: "solana:devnet" })
         : json({ error: "Use a separate Devnet wallet with at least 10 test USDC." }, 409);
     }
     if (body?.action === "verify" && typeof body.reference === "string" && REFERENCE.test(body.reference)) {
       stage = "check the Devnet payment";
-      const result = await verifyBoostPayment(db, RPC, body.reference, body.signature, fetchPaymentTransaction, MINT);
+      const result = await verifyBoostPayment(db, RPC, body.reference, body.signature, (_url, options) => fetchPaymentTransaction(endpoints, options), MINT);
       return json({ result });
     }
     return json({ error: "Invalid Devnet checkout request." }, 400);
