@@ -1036,6 +1036,11 @@ item.style.marginBottom = "16px";
 </script>
 <section id="supercharge-boost" style="background:#102747;color:white;padding:24px;margin:20px;border:1px solid #245780;border-radius:16px;">
   <h2 style="color:#39bfff;">🚀 SUPERCHARGE BOOST</h2>
+  <section id="boostSponsoredPreview" hidden aria-labelledby="boostSponsoredTitle">
+    <h3 id="boostSponsoredTitle">Sponsored listings · Test preview</h3>
+    <p id="boostSponsoredEmpty">No active test listings.</p>
+    <ul id="boostSponsoredListings" style="overflow-wrap:anywhere;"></ul>
+  </section>
   <p>Give your Solana token more visibility.</p>
   <p>Promoted listings will be clearly labelled Sponsored.</p>
   <p style="color:#a8bed4;">Coming soon — paid promotions are not available yet.</p>
@@ -1077,9 +1082,50 @@ const boostPaymentStatus = document.getElementById("boostPaymentStatus");
 let boostPaymentReference;
 let boostPaymentAttempt = 0;
 
-fetch(boostPaymentEndpoint, { cache: "no-store" })
-  .then(response => { boostPaymentForm.hidden = !response.ok; })
-  .catch(() => { boostPaymentForm.hidden = true; });
+const boostSponsoredPreview = document.getElementById("boostSponsoredPreview");
+const boostSponsoredEmpty = document.getElementById("boostSponsoredEmpty");
+const boostSponsoredListings = document.getElementById("boostSponsoredListings");
+let boostSponsoredRefresh = 0;
+let boostSponsoredExpiry;
+
+function renderBoostSponsoredListings(listings) {
+  clearTimeout(boostSponsoredExpiry);
+  const active = listings.filter(listing => listing.endsAt * 1000 > Date.now());
+  boostSponsoredListings.replaceChildren(...active.map(listing => {
+    const item = document.createElement("li");
+    const address = document.createElement("strong");
+    address.textContent = listing.tokenMint;
+    const end = document.createElement("div");
+    end.textContent = "Ends " + new Date(listing.endsAt * 1000).toLocaleString();
+    item.append(address, end);
+    return item;
+  }));
+  boostSponsoredEmpty.hidden = active.length > 0;
+  if (active.length) {
+    const nextExpiry = Math.min(...active.map(listing => listing.endsAt * 1000));
+    boostSponsoredExpiry = setTimeout(() => {
+      renderBoostSponsoredListings(active);
+      void refreshBoostSponsoredPreview();
+    }, Math.max(0, nextExpiry - Date.now()));
+  }
+}
+
+async function refreshBoostSponsoredPreview() {
+  const refresh = ++boostSponsoredRefresh;
+  try {
+    const response = await fetch(boostPaymentEndpoint, { cache: "no-store" });
+    if (!response.ok) return;
+    const { enabled, listings } = await response.json();
+    if (refresh !== boostSponsoredRefresh || !enabled) return;
+    boostPaymentForm.hidden = false;
+    boostSponsoredPreview.hidden = false;
+    renderBoostSponsoredListings(listings);
+  } catch {
+    // Retain the last rendered preview until the next refresh.
+  }
+}
+
+void refreshBoostSponsoredPreview();
 
 function resetBoostPaymentSimulation() {
   boostPaymentAttempt++;
@@ -1140,6 +1186,7 @@ boostPaymentForm.addEventListener("submit", async event => {
     if (listing) {
       const end = new Date(listing.endsAt * 1000);
       boostPaymentStatus.textContent += " Your test listing ends " + end.toLocaleString() + ".";
+      await refreshBoostSponsoredPreview();
     }
   } catch {
     if (attempt === boostPaymentAttempt) {
