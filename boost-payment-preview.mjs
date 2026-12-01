@@ -57,7 +57,22 @@ async function simulatedPayment(db, reference, scenario) {
 export async function handleBoostPaymentPreview(request, env) {
   const db = env.BOOST_PREVIEW_DB;
   if (!db || env.BOOST_PAYMENT_PREVIEW !== "enabled") return json({ enabled: false }, 404);
-  if (request.method === "GET") return json({ enabled: true });
+  if (request.method === "GET") {
+    try {
+      const { results: listings } = await db.prepare(
+        `SELECT token_mint AS tokenMint, MAX(verified_at + listing_duration_seconds) AS endsAt
+         FROM boost_payment_orders
+         WHERE signature IS NOT NULL AND token_mint IS NOT NULL
+           AND verified_at + listing_duration_seconds > unixepoch()
+         GROUP BY token_mint
+         ORDER BY endsAt DESC, tokenMint
+         LIMIT 20`
+      ).bind().all();
+      return json({ enabled: true, listings });
+    } catch {
+      return json({ error: "Sponsored preview is temporarily unavailable." }, 503);
+    }
+  }
   if (request.method !== "POST") {
     return new Response(null, { status: 405, headers: { Allow: "GET, POST" } });
   }
