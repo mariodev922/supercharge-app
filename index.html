@@ -1051,13 +1051,101 @@ item.style.marginBottom = "16px";
  <p id="boostPreviewName" style="color:#ffffff;font-weight:bold;"></p>
  <p id="boostPreviewMarket" style="color:#a8bed4;"></p>
   <p style="color:#a8bed4;">Sponsored • Preview only • Not published</p>
+  <form id="boostPaymentSimulator" hidden style="margin-top:18px;">
+    <p>Payment simulation · 1 test USDC</p>
+    <label for="boostPaymentScenario">Payment outcome</label>
+    <select id="boostPaymentScenario">
+      <option value="exact">Correct amount</option>
+      <option value="wrong_amount">Wrong amount</option>
+      <option value="pending">Pending transaction</option>
+    </select>
+    <button type="submit" id="boostSimulatePayment">Simulate payment</button>
+    <button type="button" id="boostResetPayment" hidden>New test order</button>
+    <p id="boostPaymentStatus" role="status"></p>
+  </form>
 </div>
 </div>
 </section>
 <script>
 let boostLookupRequest = 0;
 
+const boostPaymentEndpoint = "/api/boost-payment-preview";
+const boostPaymentForm = document.getElementById("boostPaymentSimulator");
+const boostPaymentButton = document.getElementById("boostSimulatePayment");
+const boostPaymentReset = document.getElementById("boostResetPayment");
+const boostPaymentStatus = document.getElementById("boostPaymentStatus");
+let boostPaymentReference;
+let boostPaymentAttempt = 0;
+
+fetch(boostPaymentEndpoint, { cache: "no-store" })
+  .then(response => { boostPaymentForm.hidden = !response.ok; })
+  .catch(() => { boostPaymentForm.hidden = true; });
+
+function resetBoostPaymentSimulation() {
+  boostPaymentAttempt++;
+  boostPaymentReference = undefined;
+  boostPaymentButton.disabled = false;
+  boostPaymentReset.hidden = true;
+  boostPaymentStatus.textContent = "";
+}
+
+boostPaymentReset.addEventListener("click", resetBoostPaymentSimulation);
+document.getElementById("boostToken").addEventListener("input", () => {
+  boostLookupRequest++;
+  document.getElementById("boostPreview").style.display = "none";
+  document.getElementById("boostMessage").textContent = "";
+  resetBoostPaymentSimulation();
+});
+
+async function requestBoostPaymentSimulation(payload) {
+  const response = await fetch(boostPaymentEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  if (!response.ok) throw new Error("Payment simulation failed");
+  return response.json();
+}
+
+boostPaymentForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (boostPaymentButton.disabled) return;
+
+  const attempt = ++boostPaymentAttempt;
+  const scenario = document.getElementById("boostPaymentScenario").value;
+  boostPaymentButton.disabled = true;
+  boostPaymentStatus.textContent = "Checking simulated payment…";
+
+  try {
+    if (!boostPaymentReference) {
+      const { reference } = await requestBoostPaymentSimulation({ action: "create" });
+      if (attempt !== boostPaymentAttempt) return;
+      boostPaymentReference = reference;
+      boostPaymentReset.hidden = false;
+    }
+    const { result } = await requestBoostPaymentSimulation({
+      action: "verify", reference: boostPaymentReference, scenario
+    });
+    if (attempt !== boostPaymentAttempt) return;
+
+    const messages = {
+      verified: "Simulated payment verified.",
+      pending: "Simulated transaction is awaiting finalization.",
+      payment_mismatch: "Simulated payment rejected. The amount was incorrect.",
+      already_paid: "This test order already has a verified payment."
+    };
+    boostPaymentStatus.textContent = messages[result] || "Start a new test order and try again.";
+  } catch {
+    if (attempt === boostPaymentAttempt) {
+      boostPaymentStatus.textContent = "Payment simulation unavailable. Try again shortly.";
+    }
+  } finally {
+    if (attempt === boostPaymentAttempt) boostPaymentButton.disabled = false;
+  }
+});
+
 async function checkBoostToken() {
+  resetBoostPaymentSimulation();
   const request = ++boostLookupRequest;
   const token = document.getElementById("boostToken").value.trim();
   const message = document.getElementById("boostMessage");
