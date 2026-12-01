@@ -1,3 +1,4 @@
 /boost-payments.mjs
 /migrations/
 /tests/
+/boost-payment-preview.mjs
