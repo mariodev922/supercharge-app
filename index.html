@@ -1051,11 +1051,11 @@ item.style.marginBottom = "16px";
 <button type="button" onclick="checkBoostToken()" style="margin-top:15px;padding:14px 20px;background:#00bfff;color:#00152b;border:0;border-radius:10px;font-weight:bold;">🚀 Check Token Address</button>
 <p id="boostMessage"></p>
 <div id="boostPreview" style="display:none;background:#063b69;padding:18px;margin-top:15px;border-radius:12px;border:1px solid #39bfff;">
-  <strong style="color:#39bfff;">🚀 Sponsored Listing Preview</strong>
+  <strong id="boostPreviewTitle" style="color:#39bfff;">🚀 Sponsored Listing Preview</strong>
   <p id="boostPreviewToken" style="overflow-wrap:anywhere;"></p>
  <p id="boostPreviewName" style="color:#ffffff;font-weight:bold;"></p>
  <p id="boostPreviewMarket" style="color:#a8bed4;"></p>
-  <p style="color:#a8bed4;">Sponsored • Preview only • Not published</p>
+  <p id="boostPreviewListingStatus" style="color:#a8bed4;" role="status">Sponsored • Preview only</p>
   <form id="boostPaymentSimulator" hidden style="margin-top:18px;">
     <p>Payment simulation · 10 test USDC for 24 hours</p>
     <label for="boostPaymentScenario">Payment outcome</label>
@@ -1116,7 +1116,20 @@ let boostSponsoredRefresh = 0;
 const boostListingsByEndpoint = new Map();
 let boostSponsoredExpiry;
 
+function renderBoostPreviewListingStatus() {
+  const token = document.getElementById("boostPreviewToken").textContent;
+  const activeSources = [...boostListingsByEndpoint.values()].flat()
+    .filter(listing => listing.tokenMint === token && listing.endsAt * 1000 > Date.now())
+    .map(listing => listing.source);
+  const isListed = activeSources.length > 0;
+  document.getElementById("boostPreviewTitle").textContent =
+    isListed ? "🚀 Sponsored Listing" : "🚀 Sponsored Listing Preview";
+  document.getElementById("boostPreviewListingStatus").textContent =
+    isListed ? "Sponsored • Active listing (" + activeSources.join(", ") + ")" : "Sponsored • Preview only";
+}
+
 function renderBoostSponsoredListings(listings) {
+  renderBoostPreviewListingStatus();
   clearTimeout(boostSponsoredExpiry);
   const active = listings.filter(listing => listing.endsAt * 1000 > Date.now());
   boostSponsoredListings.replaceChildren(...active.map(listing => {
@@ -1469,6 +1482,7 @@ async function checkBoostToken() {
   message.textContent = "✅ Address format looks valid.";
   message.style.color = "#43e6a0";
   document.getElementById("boostPreviewToken").textContent = token;
+  renderBoostPreviewListingStatus();
   showBoostDevnetCheckout(token);
   showBoostMainnetCheckout(token);
   preview.style.display = "block";
