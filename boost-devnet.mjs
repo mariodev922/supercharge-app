@@ -150,7 +150,9 @@ async function handleCheckout(request, config) {
          ORDER BY endsAt DESC, tokenMint
          LIMIT 20`
       ).bind(prefix + "%").all();
-      return json({ enabled: true, network, listings });
+      return json(network === "mainnet"
+        ? { enabled: true, network, listings, amount, durationSeconds: DURATION }
+        : { enabled: true, network, listings });
     } catch {
       return json({ error: label + " listings are temporarily unavailable." }, 503);
     }
