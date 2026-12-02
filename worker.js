@@ -1,3 +1,6 @@
+import { handleBoostDevnet, handleBoostMainnet } from "./boost-devnet.mjs";
+import { handleBoostPaymentPreview } from "./boost-payment-preview.mjs";
+
 async function readOptionalHolderRpc(url, method, params, id) {
   try {
     const response = await fetch(url, {
@@ -20,6 +23,17 @@ async function readOptionalHolderRpc(url, method, params, id) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/boost-payment-preview") {
+      return handleBoostPaymentPreview(request, env);
+    }
+
+    if (url.pathname === "/api/boost-mainnet") {
+      return handleBoostMainnet(request, env);
+    }
+    if (url.pathname === "/api/boost-devnet") {
+      return handleBoostDevnet(request, env);
+    }
 
     // Serve the existing SUPERCHARGE website.
   if (url.pathname === "/api/solana-test") {

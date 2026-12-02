@@ -1,11 +1,37 @@
-
 {
-"main": "worker.js",
+  "main": "worker.js",
   "name": "supercharge-app",
   "compatibility_date": "2026-10-21",
   "assets": {
-   "directory": ".",
-"binding": "ASSETS"
+    "directory": ".",
+    "binding": "ASSETS"
   },
-  "previews": {}
+  "d1_databases": [
+    {
+      "binding": "BOOST_PRODUCTION_DB",
+      "database_name": "supercharge-boost-production",
+      "database_id": "9fa6974d-b3e0-4780-863b-a45141907bfa"
+    }
+  ],
+  "vars": {
+    "BOOST_MAINNET": "disabled",
+    "BOOST_MAINNET_OWNER": "CPM4EbM6vZ1n27xUiQDb3GuvaPkMwfF8omTzKA4Z7U5z",
+    "BOOST_MAINNET_RECIPIENT": "DbAGuokXmwFi7zBFfKRZYwTsTsdFGeVNaoKYSNYaaBV9",
+    "BOOST_MAINNET_AMOUNT_MICRO_USDC": "10000000"
+  },
+  "previews": {
+    "vars": {
+      "BOOST_PAYMENT_PREVIEW": "enabled",
+      "BOOST_DEVNET": "enabled",
+      "BOOST_DEVNET_OWNER": "Atbb53YtiQ26ZcJsRiTygHKW1mvebXxyxPwZTMWCe5BG",
+      "BOOST_DEVNET_RECIPIENT": "CWj4NrpMQFTbUhdTmJ8nLYNtzwUP4MKWcaeZBC7F8YfL"
+    },
+    "d1_databases": [
+      {
+        "binding": "BOOST_PREVIEW_DB",
+        "database_name": "supercharge-boost-preview",
+        "database_id": "580167b9-ae43-466f-b8a4-732fd78f4bff"
+      }
+    ]
+  }
 }
