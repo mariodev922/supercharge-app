@@ -1081,6 +1081,7 @@ item.style.marginBottom = "16px";
 let boostLookupRequest = 0;
 
 const boostPaymentEndpoint = "/api/boost-payment-preview";
+const boostDevnetEndpoint = "/api/boost-devnet";
 const boostPaymentForm = document.getElementById("boostPaymentSimulator");
 const boostPaymentButton = document.getElementById("boostSimulatePayment");
 const boostPaymentReset = document.getElementById("boostResetPayment");
@@ -1092,6 +1093,7 @@ const boostSponsoredPreview = document.getElementById("boostSponsoredPreview");
 const boostSponsoredEmpty = document.getElementById("boostSponsoredEmpty");
 const boostSponsoredListings = document.getElementById("boostSponsoredListings");
 let boostSponsoredRefresh = 0;
+const boostListingsByEndpoint = new Map();
 let boostSponsoredExpiry;
 
 function renderBoostSponsoredListings(listings) {
@@ -1103,7 +1105,9 @@ function renderBoostSponsoredListings(listings) {
     address.textContent = listing.tokenMint;
     const end = document.createElement("div");
     end.textContent = "Ends " + new Date(listing.endsAt * 1000).toLocaleString();
-    item.append(address, end);
+    const source = document.createElement("span");
+    source.textContent = " · " + listing.source;
+    item.append(address, source, end);
     return item;
   }));
   boostSponsoredEmpty.hidden = active.length > 0;
@@ -1118,17 +1122,25 @@ function renderBoostSponsoredListings(listings) {
 
 async function refreshBoostSponsoredPreview() {
   const refresh = ++boostSponsoredRefresh;
-  try {
-    const response = await fetch(boostPaymentEndpoint, { cache: "no-store" });
-    if (!response.ok) return;
-    const { enabled, listings } = await response.json();
-    if (refresh !== boostSponsoredRefresh || !enabled) return;
-    boostPaymentForm.hidden = false;
-    boostSponsoredPreview.hidden = false;
-    renderBoostSponsoredListings(listings);
-  } catch {
-    // Retain the last rendered preview until the next refresh.
-  }
+  const sources = [
+    [boostPaymentEndpoint, "Simulation", boostPaymentForm],
+    [boostDevnetEndpoint, "Solana Devnet", document.getElementById("boostDevnetCheckout")]
+  ];
+  await Promise.allSettled(sources.map(async ([endpoint, source, form]) => {
+    const response = await fetch(endpoint, { cache: "no-store" });
+    if (refresh !== boostSponsoredRefresh) return;
+    if (response.status === 404) {
+      boostListingsByEndpoint.delete(endpoint);
+      form.hidden = true;
+    } else if (response.ok) {
+      const { enabled, listings } = await response.json();
+      if (refresh !== boostSponsoredRefresh || !enabled) return;
+      form.hidden = false;
+      boostListingsByEndpoint.set(endpoint, (listings || []).map(listing => ({ ...listing, source })));
+    }
+    boostSponsoredPreview.hidden = boostListingsByEndpoint.size === 0;
+    renderBoostSponsoredListings([...boostListingsByEndpoint.values()].flat());
+  }));
 }
 
 void refreshBoostSponsoredPreview();
@@ -1207,7 +1219,6 @@ boostPaymentForm.addEventListener("submit", async event => {
 <script>
 const boostDevnetForm = document.getElementById("boostDevnetCheckout");
 const boostDevnetStatus = document.getElementById("boostDevnetStatus");
-const boostDevnetEndpoint = "/api/boost-devnet";
 const boostDevnetChain = "solana:devnet";
 let boostPhantomWallet;
 const boostWalletRegistration = Object.freeze({
@@ -1217,10 +1228,6 @@ const boostWalletRegistration = Object.freeze({
 });
 window.addEventListener("wallet-standard:register-wallet", event => event.detail(boostWalletRegistration));
 window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: boostWalletRegistration }));
-
-fetch(boostDevnetEndpoint, { cache: "no-store" })
-  .then(response => { boostDevnetForm.hidden = !response.ok; })
-  .catch(() => { boostDevnetForm.hidden = true; });
 
 async function boostDevnetRequest(payload) {
   const response = await fetch(boostDevnetEndpoint, {
@@ -1307,6 +1314,7 @@ boostDevnetForm.addEventListener("submit", async event => {
     const { result } = await boostDevnetRequest({ action: "verify", ...payment });
     if (result === "verified") {
       boostDevnetStatus.textContent = "Devnet payment verified.";
+      void refreshBoostSponsoredPreview();
       button.textContent = "Check payment again";
     } else if (result === "pending") {
       boostDevnetStatus.textContent = "Waiting for finalization. Check again in a moment.";
