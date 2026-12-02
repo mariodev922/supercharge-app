@@ -323,3 +323,60 @@ test("Devnet checkout prepares an unsigned transfer and signed memo for Phantom"
     [5, 1, 0, Buffer.byteLength(order.memo)]);
   assert.equal(transaction.subarray(instructionOffset + 22).toString(), order.memo);
 });
+
+test("Mainnet checkout requires an explicit price and uses the production database", async t => {
+  const { default: worker } = await import("../worker.js");
+  const { db, result } = await setup(t);
+  const { db: previewDb, reference: previewReference } = await setup(t);
+  const origin = "https://supercharge.example";
+  const endpoint = origin + "/api/boost-mainnet";
+  const env = {
+    BOOST_PRODUCTION_DB: db, BOOST_PREVIEW_DB: previewDb,
+    BOOST_MAINNET_OWNER: owner, BOOST_MAINNET_RECIPIENT: recipient
+  };
+  const request = (body, bindings = env) => worker.fetch(new Request(endpoint, body ? {
+    method: "POST", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify(body)
+  } : undefined), bindings);
+  const create = { action: "create", tokenMint: recipient };
+  assert.equal((await request(create)).status, 404);
+  env.BOOST_MAINNET = "enabled";
+  assert.equal((await request(create)).status, 404);
+  env.BOOST_MAINNET_AMOUNT_MICRO_USDC = "1000000";
+  const recipientAccount = {
+    owner: result.meta.preTokenBalances[0].programId,
+    data: { parsed: { info: {
+      owner, mint: result.meta.preTokenBalances[0].mint, state: "initialized", tokenAmount: { decimals: 6 }
+    } } }
+  };
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://api.mainnet-beta.solana.com");
+    const { method, params } = JSON.parse(options.body);
+    if (method === "getAccountInfo") {
+      assert.equal(params[0], recipient);
+      return Response.json({ result: { value: recipientAccount } });
+    }
+    assert.equal(method, "getTransaction");
+    assert.equal(params[1].commitment, "finalized");
+    return Response.json({ result });
+  });
+  recipientAccount.data.parsed.info.state = "frozen";
+  assert.equal((await request(create)).status, 503);
+  recipientAccount.data.parsed.info.state = "initialized";
+  const response = await request(create);
+  assert.equal(response.status, 201);
+  const order = await response.json();
+  assert.match(order.reference, /^boost-mainnet:/);
+  assert.equal(order.network, "mainnet");
+  assert.equal(order.amount, "1000000");
+  assert.equal(await previewDb.prepare("SELECT reference FROM boost_payment_orders WHERE reference = ?")
+    .bind(order.reference).first(), null);
+  assert.equal((await request({ action: "verify", reference: previewReference, signature })).status, 400);
+  assert.deepEqual((await (await request()).json()).listings, []);
+  result.transaction.message.instructions[0].parsed = order.reference;
+  assert.deepEqual(await (await request({ action: "verify", reference: order.reference, signature })).json(),
+    { result: "verified" });
+  const { listings } = await (await request()).json();
+  assert.equal(listings.length, 1);
+  assert.equal(listings[0].tokenMint, recipient);
+});

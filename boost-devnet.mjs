@@ -1,15 +1,15 @@
 import { createBoostPaymentOrder, verifyBoostPayment } from "./boost-payments.mjs";
 
-const RPC = "https://api.devnet.solana.com";
+const DEVNET_RPC = "https://api.devnet.solana.com";
 const FALLBACK_RPC = "https://solana-devnet.api.onfinality.io/public";
-const MINT = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+const DEVNET_MINT = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const AMOUNT = "10000000";
+const DEVNET_AMOUNT = "10000000";
 const DURATION = 86400;
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const REFERENCE = /^boost-devnet:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const REFERENCE_ID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -33,9 +33,9 @@ function publicKeyBytes(value) {
   return bytes;
 }
 
-class DevnetPreparationError extends Error {}
+class CheckoutPreparationError extends Error {}
 
-async function rpc(endpoints, method, params) {
+async function rpc(endpoints, method, params, label) {
   const failures = [];
   for (const endpoint of endpoints) {
     try {
@@ -56,9 +56,9 @@ async function rpc(endpoints, method, params) {
       failures.push(error.name === "TimeoutError" || error.name === "AbortError" ? "timed out" : "connection failed");
     }
   }
-  throw new DevnetPreparationError(method === "getTokenAccountsByOwner"
-    ? "Could not read your test USDC balance from Solana Devnet (" + failures.join(", ") + ")."
-    : "Could not get a recent blockhash from Solana Devnet (" + failures.join(", ") + ").");
+  throw new CheckoutPreparationError(method === "getTokenAccountsByOwner"
+    ? "Could not read your USDC balance from Solana " + label + " (" + failures.join(", ") + ")."
+    : "Could not read payment details from Solana " + label + " (" + failures.join(", ") + ").");
 }
 
 async function fetchPaymentTransaction(endpoints, options) {
@@ -67,36 +67,36 @@ async function fetchPaymentTransaction(endpoints, options) {
       const response = await fetch(endpoint, { ...options, signal: AbortSignal.timeout(5000) });
       if (response.ok && !(await response.clone().json()).error) return response;
     } catch {
-      // Verification can retry the read against another Devnet provider.
+      // Verification can retry the read against another RPC provider.
     }
   }
-  throw new Error("Devnet transaction lookup failed.");
+  throw new Error("Solana transaction lookup failed.");
 }
 
-async function prepareTransaction(db, reference, payer, endpoints) {
+async function prepareTransaction(db, reference, payer, { endpoints, mint, label }) {
   const order = await db.prepare(
     "SELECT owner, recipient, amount, signature FROM boost_payment_orders WHERE reference = ?"
   ).bind(reference).first();
   if (!order || order.signature || order.owner === payer) return null;
   const payerKey = publicKeyBytes(payer);
   const { value: accounts } = await rpc(endpoints, "getTokenAccountsByOwner", [
-    payer, { mint: MINT }, { encoding: "jsonParsed", commitment: "confirmed" }
-  ]);
+    payer, { mint }, { encoding: "jsonParsed", commitment: "confirmed" }
+  ], label);
   const source = accounts.find(({ account, pubkey }) => {
     const info = account.data.parsed.info;
     return pubkey !== order.recipient && account.owner === TOKEN_PROGRAM &&
-      info.owner === payer && info.mint === MINT && info.state === "initialized" &&
+      info.owner === payer && info.mint === mint && info.state === "initialized" &&
       BigInt(info.tokenAmount.amount) >= BigInt(order.amount);
   });
   if (!source) return null;
 
-  const { value: { blockhash } } = await rpc(endpoints, "getLatestBlockhash", [{ commitment: "confirmed" }]);
+  const { value: { blockhash } } = await rpc(endpoints, "getLatestBlockhash", [{ commitment: "confirmed" }], label);
   const transfer = new Uint8Array(10);
   transfer[0] = 12; // SPL Token TransferChecked
   new DataView(transfer.buffer).setBigUint64(1, BigInt(order.amount), true);
   transfer[9] = 6;
   const memo = new TextEncoder().encode(reference);
-  const keys = [source.pubkey, order.recipient, MINT, TOKEN_PROGRAM, MEMO_PROGRAM];
+  const keys = [source.pubkey, order.recipient, mint, TOKEN_PROGRAM, MEMO_PROGRAM];
   // Legacy message with one signer, two writable token accounts, and three readonly keys.
   const bytes = Uint8Array.from([
     1, ...new Uint8Array(64), 1, 0, 3, 6,
@@ -109,30 +109,52 @@ async function prepareTransaction(db, reference, payer, endpoints) {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export async function handleBoostDevnet(request, env) {
-  const db = env.BOOST_PREVIEW_DB;
-  const owner = env.BOOST_DEVNET_OWNER;
+export function handleBoostDevnet(request, env) {
+  const endpoints = [DEVNET_RPC, FALLBACK_RPC];
   const key = env.BOOST_DEVNET_HELIUS_KEY?.trim();
-  const endpoints = [RPC, FALLBACK_RPC];
   if (key) endpoints.unshift("https://devnet.helius-rpc.com/?api-key=" + encodeURIComponent(key));
-  const recipient = env.BOOST_DEVNET_RECIPIENT;
-  if (!db || env.BOOST_DEVNET !== "enabled" || !owner || !recipient) {
-    return json({ enabled: false }, 404);
-  }
+  return handleCheckout(request, {
+    enabled: env.BOOST_DEVNET === "enabled", db: env.BOOST_PREVIEW_DB,
+    owner: env.BOOST_DEVNET_OWNER, recipient: env.BOOST_DEVNET_RECIPIENT,
+    endpoints, mint: DEVNET_MINT, amount: DEVNET_AMOUNT, network: "devnet",
+    chain: "solana:devnet", label: "Devnet"
+  });
+}
+
+export function handleBoostMainnet(request, env) {
+  const amount = env.BOOST_MAINNET_AMOUNT_MICRO_USDC;
+  const validAmount = typeof amount === "string" && /^[1-9][0-9]{0,19}$/.test(amount) &&
+    BigInt(amount) <= (1n << 64n) - 1n;
+  return handleCheckout(request, {
+    enabled: env.BOOST_MAINNET === "enabled" && validAmount, db: env.BOOST_PRODUCTION_DB,
+    owner: env.BOOST_MAINNET_OWNER, recipient: env.BOOST_MAINNET_RECIPIENT,
+    endpoints: ["https://api.mainnet-beta.solana.com"],
+    mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", amount, network: "mainnet",
+    chain: "solana:mainnet", label: "Mainnet"
+  });
+}
+
+async function handleCheckout(request, config) {
+  const { enabled, db, owner, recipient, endpoints, mint, amount, network, chain, label } = config;
+  if (!db || !enabled || !owner || !recipient) return json({ enabled: false }, 404);
+  const prefix = "boost-" + network + ":";
+  const referencePattern = new RegExp("^" + prefix + REFERENCE_ID + "$");
   if (request.method === "GET") {
     try {
       const { results: listings } = await db.prepare(
         `SELECT token_mint AS tokenMint, MAX(verified_at + listing_duration_seconds) AS endsAt
          FROM boost_payment_orders
-         WHERE reference LIKE 'boost-devnet:%' AND signature IS NOT NULL AND token_mint IS NOT NULL
+         WHERE reference LIKE ? AND signature IS NOT NULL AND token_mint IS NOT NULL
            AND verified_at + listing_duration_seconds > unixepoch()
          GROUP BY token_mint
          ORDER BY endsAt DESC, tokenMint
          LIMIT 20`
-      ).bind().all();
-      return json({ enabled: true, network: "devnet", listings });
+      ).bind(prefix + "%").all();
+      return json(network === "mainnet"
+        ? { enabled: true, network, listings, amount, durationSeconds: DURATION }
+        : { enabled: true, network, listings });
     } catch {
-      return json({ error: "Devnet listings are temporarily unavailable." }, 503);
+      return json({ error: label + " listings are temporarily unavailable." }, 503);
     }
   }
   if (request.method !== "POST") {
@@ -149,32 +171,42 @@ export async function handleBoostDevnet(request, env) {
   let stage = "read the checkout request";
   try {
     if (body?.action === "create" && typeof body.tokenMint === "string" && ADDRESS.test(body.tokenMint)) {
-      stage = "create the Devnet order";
+      stage = "create the " + label + " order";
+      if (network === "mainnet") {
+        const { value: account } = await rpc(endpoints, "getAccountInfo", [
+          recipient, { encoding: "jsonParsed", commitment: "finalized" }
+        ], label);
+        const info = account?.data?.parsed?.info;
+        if (account?.owner !== TOKEN_PROGRAM || info?.owner !== owner || info.mint !== mint ||
+            info.state !== "initialized" || info.tokenAmount?.decimals !== 6) {
+          return json({ error: "The Mainnet USDC receiving account is unavailable." }, 503);
+        }
+      }
       const reference = await createBoostPaymentOrder(db, {
-        recipient, owner, amount: AMOUNT, tokenMint: body.tokenMint,
-        durationSeconds: DURATION, network: "devnet"
+        recipient, owner, amount, tokenMint: body.tokenMint,
+        durationSeconds: DURATION, network
       });
       return json({
-        network: "devnet", reference, memo: reference, recipient, owner, mint: MINT,
-        amount: AMOUNT, decimals: 6, durationSeconds: DURATION
+        network, reference, memo: reference, recipient, owner, mint,
+        amount, decimals: 6, durationSeconds: DURATION
       }, 201);
     }
     if (body?.action === "prepare" && typeof body.reference === "string" &&
-      REFERENCE.test(body.reference) && typeof body.payer === "string" && ADDRESS.test(body.payer)) {
-      stage = "prepare the unsigned Devnet transaction";
-      const transaction = await prepareTransaction(db, body.reference, body.payer, endpoints);
+      referencePattern.test(body.reference) && typeof body.payer === "string" && ADDRESS.test(body.payer)) {
+      stage = "prepare the unsigned " + label + " transaction";
+      const transaction = await prepareTransaction(db, body.reference, body.payer, config);
       return transaction
-        ? json({ transaction, chain: "solana:devnet" })
-        : json({ error: "Use a separate Devnet wallet with at least 10 test USDC." }, 409);
+        ? json({ transaction, chain })
+        : json({ error: "Use a separate Solana " + label + " wallet with enough USDC for this order." }, 409);
     }
-    if (body?.action === "verify" && typeof body.reference === "string" && REFERENCE.test(body.reference)) {
-      stage = "check the Devnet payment";
-      const result = await verifyBoostPayment(db, RPC, body.reference, body.signature, (_url, options) => fetchPaymentTransaction(endpoints, options), MINT);
+    if (body?.action === "verify" && typeof body.reference === "string" && referencePattern.test(body.reference)) {
+      stage = "check the " + label + " payment";
+      const result = await verifyBoostPayment(db, endpoints[0], body.reference, body.signature, (_url, options) => fetchPaymentTransaction(endpoints, options), mint);
       return json({ result });
     }
-    return json({ error: "Invalid Devnet checkout request." }, 400);
+    return json({ error: "Invalid " + label + " checkout request." }, 400);
   } catch (error) {
-    const message = error instanceof DevnetPreparationError ? error.message : "BOOST could not " + stage + ".";
+    const message = error instanceof CheckoutPreparationError ? error.message : "BOOST could not " + stage + ".";
     return json({ error: message }, 503);
   }
 }

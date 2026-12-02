@@ -1,4 +1,4 @@
-import { handleBoostDevnet } from "./boost-devnet.mjs";
+import { handleBoostDevnet, handleBoostMainnet } from "./boost-devnet.mjs";
 import { handleBoostPaymentPreview } from "./boost-payment-preview.mjs";
 
 async function readOptionalHolderRpc(url, method, params, id) {
@@ -28,6 +28,9 @@ export default {
       return handleBoostPaymentPreview(request, env);
     }
 
+    if (url.pathname === "/api/boost-mainnet") {
+      return handleBoostMainnet(request, env);
+    }
     if (url.pathname === "/api/boost-devnet") {
       return handleBoostDevnet(request, env);
     }
