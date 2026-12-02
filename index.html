@@ -1166,6 +1166,7 @@ function createBoostListingRow(listing) {
     image.loading = "lazy";
     image.referrerPolicy = "no-referrer";
     image.addEventListener("error", () => image.remove(), { once: true });
+    image.src = pair.info.imageUrl;
     icon.prepend(image);
   }
   const identity = document.createElement("div");
