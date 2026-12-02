@@ -63,6 +63,7 @@ export async function handleBoostPaymentPreview(request, env) {
         `SELECT token_mint AS tokenMint, MAX(verified_at + listing_duration_seconds) AS endsAt
          FROM boost_payment_orders
          WHERE signature IS NOT NULL AND token_mint IS NOT NULL
+           AND reference LIKE 'boost:%'
            AND verified_at + listing_duration_seconds > unixepoch()
          GROUP BY token_mint
          ORDER BY endsAt DESC, tokenMint

@@ -1068,6 +1068,12 @@ item.style.marginBottom = "16px";
     <button type="button" id="boostResetPayment" hidden>New test order</button>
     <p id="boostPaymentStatus" role="status"></p>
   </form>
+  <form id="boostDevnetCheckout" hidden style="margin-top:18px;">
+    <p>Solana Devnet checkout · 10 test USDC for 24 hours</p>
+    <p>Open this preview inside Phantom with Solana Devnet selected. Use a separate account from the test receiver.</p>
+    <button type="submit">Pay with Phantom on Devnet</button>
+    <p id="boostDevnetStatus" role="status"></p>
+  </form>
 </div>
 </div>
 </section>
@@ -1197,6 +1203,127 @@ boostPaymentForm.addEventListener("submit", async event => {
   }
 });
 
+</script>
+<script>
+const boostDevnetForm = document.getElementById("boostDevnetCheckout");
+const boostDevnetStatus = document.getElementById("boostDevnetStatus");
+const boostDevnetEndpoint = "/api/boost-devnet";
+const boostDevnetChain = "solana:devnet";
+let boostPhantomWallet;
+const boostWalletRegistration = Object.freeze({
+  register(...wallets) {
+    boostPhantomWallet = wallets.find(wallet => wallet.name === "Phantom") || boostPhantomWallet;
+  }
+});
+window.addEventListener("wallet-standard:register-wallet", event => event.detail(boostWalletRegistration));
+window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: boostWalletRegistration }));
+
+fetch(boostDevnetEndpoint, { cache: "no-store" })
+  .then(response => { boostDevnetForm.hidden = !response.ok; })
+  .catch(() => { boostDevnetForm.hidden = true; });
+
+async function boostDevnetRequest(payload) {
+  const response = await fetch(boostDevnetEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || "Devnet checkout unavailable.");
+  return body;
+}
+
+function boostSignatureBase58(bytes) {
+  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  let value = 0n;
+  for (const byte of bytes) value = value * 256n + BigInt(byte);
+  let encoded = "";
+  while (value > 0n) {
+    encoded = alphabet[Number(value % 58n)] + encoded;
+    value /= 58n;
+  }
+  for (const byte of bytes) {
+    if (byte !== 0) break;
+    encoded = "1" + encoded;
+  }
+  return encoded;
+}
+
+boostDevnetForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = boostDevnetForm.querySelector("button");
+  if (button.disabled) return;
+  const tokenMint = document.getElementById("boostPreviewToken").textContent;
+  if (!tokenMint) return;
+  const storageKey = "boost-devnet-payment:" + tokenMint;
+  button.disabled = true;
+  try {
+    let payment = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+    if (!payment) {
+      const wallet = boostPhantomWallet;
+      const connect = wallet?.features["standard:connect"];
+      const signer = wallet?.features["solana:signAndSendTransaction"];
+      const provider = window.phantom?.solana;
+      let account;
+      let payer;
+      if (connect && signer) {
+        const { accounts } = await connect.connect();
+        account = accounts[0];
+        if (!account?.chains.includes(boostDevnetChain)) {
+          throw new Error("Select Solana Devnet in Phantom before paying.");
+        }
+        payer = account.address;
+      } else if (provider?.isPhantom && typeof provider.request === "function") {
+        const connection = await provider.connect();
+        payer = connection.publicKey.toString();
+      } else {
+        throw new Error("Phantom’s wallet interface was not detected.");
+      }
+      const order = await boostDevnetRequest({ action: "create", tokenMint });
+      const prepared = await boostDevnetRequest({
+        action: "prepare", reference: order.reference, payer
+      });
+      if (order.network !== "devnet" || prepared.chain !== boostDevnetChain) {
+        throw new Error("The payment could not be prepared for Solana Devnet.");
+      }
+      boostDevnetStatus.textContent = "Review the test transfer in Phantom.";
+      const transaction = Uint8Array.from(atob(prepared.transaction), character => character.charCodeAt(0));
+      let signature;
+      if (account) {
+        const [signed] = await signer.signAndSendTransaction({ account, chain: boostDevnetChain, transaction });
+        signature = boostSignatureBase58(signed.signature);
+      } else {
+        // Phantom mobile deserializes a full wire transaction, including the signature slot.
+        const signed = await provider.request({
+          method: "signAndSendTransaction",
+          params: { message: boostSignatureBase58(transaction) }
+        });
+        signature = signed.signature;
+      }
+      payment = { reference: order.reference, signature };
+      sessionStorage.setItem(storageKey, JSON.stringify(payment));
+    }
+
+    const { result } = await boostDevnetRequest({ action: "verify", ...payment });
+    if (result === "verified") {
+      boostDevnetStatus.textContent = "Devnet payment verified.";
+      button.textContent = "Check payment again";
+    } else if (result === "pending") {
+      boostDevnetStatus.textContent = "Waiting for finalization. Check again in a moment.";
+      button.textContent = "Check payment again";
+    } else {
+      boostDevnetStatus.textContent = "Devnet payment could not be verified. Signature: " + payment.signature;
+      button.textContent = "Check payment again";
+    }
+  } catch (error) {
+    boostDevnetStatus.textContent = error.message || "Devnet checkout unavailable.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+</script>
+<script>
 async function checkBoostToken() {
   resetBoostPaymentSimulation();
   const request = ++boostLookupRequest;

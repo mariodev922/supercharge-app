@@ -218,3 +218,94 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   assert.equal(status.textContent, "");
   assert.equal(getElementById("boostPreview").style.display, "none");
 });
+
+test("Devnet orders verify through Devnet RPC and stay outside the simulator", async t => {
+  const { default: worker } = await import("../worker.js");
+  const { db, result, reference: simulationReference } = await setup(t);
+  const origin = "https://supercharge.example";
+  const env = {
+    BOOST_PREVIEW_DB: db, BOOST_PAYMENT_PREVIEW: "enabled", BOOST_DEVNET: "enabled",
+    BOOST_DEVNET_OWNER: owner, BOOST_DEVNET_RECIPIENT: recipient
+  };
+  const post = (path, body, bindings = env) => worker.fetch(new Request(origin + path, {
+    method: "POST", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify(body)
+  }), bindings);
+  const devnet = "/api/boost-devnet";
+  const simulation = "/api/boost-payment-preview";
+  const create = { action: "create", tokenMint: recipient };
+  assert.equal((await post(devnet, create, {})).status, 404);
+  const created = await post(devnet, create);
+  assert.equal(created.status, 201);
+  const order = await created.json();
+  assert.equal(order.network, "devnet");
+  assert.equal(order.amount, "10000000");
+  assert.equal(order.memo, order.reference);
+  assert.equal((await post(simulation, {
+    action: "verify", reference: order.reference, scenario: "exact"
+  })).status, 400);
+  assert.equal((await post(devnet, {
+    action: "verify", reference: simulationReference, signature
+  })).status, 400);
+  result.transaction.message.instructions[0].parsed = order.memo;
+  result.meta.postTokenBalances[0].uiTokenAmount.amount = "12000000";
+  const verify = { action: "verify", reference: order.reference, signature };
+  t.mock.method(globalThis, "fetch", async (rpc, options) => {
+    assert.equal(rpc, "https://api.devnet.solana.com");
+    assert.equal(JSON.parse(options.body).params[1].commitment, "finalized");
+    return Response.json({ result });
+  });
+  assert.deepEqual(await (await post(devnet, verify)).json(), { result: "payment_mismatch" });
+  for (const entry of [...result.meta.preTokenBalances, ...result.meta.postTokenBalances]) {
+    entry.mint = order.mint;
+  }
+  assert.deepEqual(await (await post(devnet, verify)).json(), { result: "verified" });
+  const listingResponse = await worker.fetch(new Request(origin + simulation), env);
+  assert.deepEqual((await listingResponse.json()).listings, []);
+});
+
+test("Devnet checkout prepares an unsigned transfer and signed memo for Phantom", async t => {
+  const { handleBoostDevnet } = await import("../boost-devnet.mjs");
+  const { db } = await setup(t);
+  const origin = "https://supercharge.example";
+  const payer = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+  const source = "CWj4NrpMQFTbUhdTmJ8nLYNtzwUP4MKWcaeZBC7F8YfL";
+  const env = {
+    BOOST_PREVIEW_DB: db, BOOST_DEVNET: "enabled",
+    BOOST_DEVNET_OWNER: owner, BOOST_DEVNET_RECIPIENT: recipient
+  };
+  const send = body => handleBoostDevnet(new Request(origin + "/api/boost-devnet", {
+    method: "POST", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify(body)
+  }), env);
+  const order = await (await send({ action: "create", tokenMint: payer })).json();
+  t.mock.method(globalThis, "fetch", async (rpcUrl, options) => {
+    assert.equal(rpcUrl, "https://api.devnet.solana.com");
+    const { method, params } = JSON.parse(options.body);
+    if (method === "getLatestBlockhash") return Response.json({ result: { value: { blockhash: owner } } });
+    assert.equal(method, "getTokenAccountsByOwner");
+    assert.deepEqual(params.slice(0, 2), [payer, { mint: order.mint }]);
+    return Response.json({ result: { value: [{
+      pubkey: source,
+      account: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", data: { parsed: { info: {
+        owner: payer, mint: order.mint, state: "initialized", tokenAmount: { amount: "10000000" }
+      } } } }
+    }] } });
+  });
+  const prepare = { action: "prepare", reference: order.reference, payer };
+  assert.equal((await send({ ...prepare, payer: owner })).status, 409);
+  const response = await send(prepare);
+  assert.equal(response.status, 200);
+  const prepared = await response.json();
+  assert.equal(prepared.chain, "solana:devnet");
+  const transaction = Buffer.from(prepared.transaction, "base64");
+  assert.deepEqual([...transaction.subarray(0, 65)], [1, ...new Uint8Array(64)]);
+  const instructionOffset = 65 + 4 + 6 * 32 + 32;
+  assert.deepEqual([...transaction.subarray(instructionOffset, instructionOffset + 9)],
+    [2, 4, 4, 1, 3, 2, 0, 10, 12]);
+  assert.equal(transaction.readBigUInt64LE(instructionOffset + 9), 10000000n);
+  assert.equal(transaction[instructionOffset + 17], 6);
+  assert.deepEqual([...transaction.subarray(instructionOffset + 18, instructionOffset + 22)],
+    [5, 1, 0, Buffer.byteLength(order.memo)]);
+  assert.equal(transaction.subarray(instructionOffset + 22).toString(), order.memo);
+});

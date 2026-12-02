@@ -8,7 +8,10 @@
   },
   "previews": {
     "vars": {
-      "BOOST_PAYMENT_PREVIEW": "enabled"
+      "BOOST_PAYMENT_PREVIEW": "enabled",
+      "BOOST_DEVNET": "enabled",
+      "BOOST_DEVNET_OWNER": "Atbb53YtiQ26ZcJsRiTygHKW1mvebXxyxPwZTMWCe5BG",
+      "BOOST_DEVNET_RECIPIENT": "CWj4NrpMQFTbUhdTmJ8nLYNtzwUP4MKWcaeZBC7F8YfL"
     },
     "d1_databases": [
       {

@@ -1,3 +1,4 @@
+import { handleBoostDevnet } from "./boost-devnet.mjs";
 import { handleBoostPaymentPreview } from "./boost-payment-preview.mjs";
 
 async function readOptionalHolderRpc(url, method, params, id) {
@@ -25,6 +26,10 @@ export default {
 
     if (url.pathname === "/api/boost-payment-preview") {
       return handleBoostPaymentPreview(request, env);
+    }
+
+    if (url.pathname === "/api/boost-devnet") {
+      return handleBoostDevnet(request, env);
     }
 
     // Serve the existing SUPERCHARGE website.
