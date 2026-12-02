@@ -1071,7 +1071,13 @@ item.style.marginBottom = "16px";
   <form id="boostDevnetCheckout" hidden style="margin-top:18px;">
     <p>Solana Devnet checkout · 10 test USDC for 24 hours</p>
     <p>Open this preview inside Phantom with Solana Devnet selected. Use a separate account from the test receiver.</p>
-    <button type="submit">Pay with Phantom on Devnet</button>
+    <div id="boostDevnetRecovery" hidden>
+      <p>If you approved the transfer, copy its transaction signature from Phantom activity and paste it here.</p>
+      <label for="boostDevnetSignature">Transaction signature</label>
+      <input id="boostDevnetSignature" type="text" spellcheck="false" autocapitalize="off">
+      <button id="boostDevnetReset" type="button">Start over if no transfer was sent</button>
+    </div>
+    <button id="boostDevnetPay" type="submit">Pay with Phantom on Devnet</button>
     <p id="boostDevnetStatus" role="status"></p>
   </form>
 </div>
@@ -1081,6 +1087,7 @@ item.style.marginBottom = "16px";
 let boostLookupRequest = 0;
 
 const boostPaymentEndpoint = "/api/boost-payment-preview";
+const boostDevnetEndpoint = "/api/boost-devnet";
 const boostPaymentForm = document.getElementById("boostPaymentSimulator");
 const boostPaymentButton = document.getElementById("boostSimulatePayment");
 const boostPaymentReset = document.getElementById("boostResetPayment");
@@ -1092,6 +1099,7 @@ const boostSponsoredPreview = document.getElementById("boostSponsoredPreview");
 const boostSponsoredEmpty = document.getElementById("boostSponsoredEmpty");
 const boostSponsoredListings = document.getElementById("boostSponsoredListings");
 let boostSponsoredRefresh = 0;
+const boostListingsByEndpoint = new Map();
 let boostSponsoredExpiry;
 
 function renderBoostSponsoredListings(listings) {
@@ -1103,7 +1111,9 @@ function renderBoostSponsoredListings(listings) {
     address.textContent = listing.tokenMint;
     const end = document.createElement("div");
     end.textContent = "Ends " + new Date(listing.endsAt * 1000).toLocaleString();
-    item.append(address, end);
+    const source = document.createElement("span");
+    source.textContent = " · " + listing.source;
+    item.append(address, source, end);
     return item;
   }));
   boostSponsoredEmpty.hidden = active.length > 0;
@@ -1118,17 +1128,25 @@ function renderBoostSponsoredListings(listings) {
 
 async function refreshBoostSponsoredPreview() {
   const refresh = ++boostSponsoredRefresh;
-  try {
-    const response = await fetch(boostPaymentEndpoint, { cache: "no-store" });
-    if (!response.ok) return;
-    const { enabled, listings } = await response.json();
-    if (refresh !== boostSponsoredRefresh || !enabled) return;
-    boostPaymentForm.hidden = false;
-    boostSponsoredPreview.hidden = false;
-    renderBoostSponsoredListings(listings);
-  } catch {
-    // Retain the last rendered preview until the next refresh.
-  }
+  const sources = [
+    [boostPaymentEndpoint, "Simulation", boostPaymentForm],
+    [boostDevnetEndpoint, "Solana Devnet", document.getElementById("boostDevnetCheckout")]
+  ];
+  await Promise.allSettled(sources.map(async ([endpoint, source, form]) => {
+    const response = await fetch(endpoint, { cache: "no-store" });
+    if (refresh !== boostSponsoredRefresh) return;
+    if (response.status === 404) {
+      boostListingsByEndpoint.delete(endpoint);
+      form.hidden = true;
+    } else if (response.ok) {
+      const { enabled, listings } = await response.json();
+      if (refresh !== boostSponsoredRefresh || !enabled) return;
+      form.hidden = false;
+      boostListingsByEndpoint.set(endpoint, (listings || []).map(listing => ({ ...listing, source })));
+    }
+    boostSponsoredPreview.hidden = boostListingsByEndpoint.size === 0;
+    renderBoostSponsoredListings([...boostListingsByEndpoint.values()].flat());
+  }));
 }
 
 void refreshBoostSponsoredPreview();
@@ -1207,8 +1225,72 @@ boostPaymentForm.addEventListener("submit", async event => {
 <script>
 const boostDevnetForm = document.getElementById("boostDevnetCheckout");
 const boostDevnetStatus = document.getElementById("boostDevnetStatus");
-const boostDevnetEndpoint = "/api/boost-devnet";
 const boostDevnetChain = "solana:devnet";
+const boostDevnetButton = document.getElementById("boostDevnetPay");
+const boostDevnetRecovery = document.getElementById("boostDevnetRecovery");
+const boostDevnetSignature = document.getElementById("boostDevnetSignature");
+const boostDevnetReset = document.getElementById("boostDevnetReset");
+const boostDevnetPayments = new Map();
+
+function readBoostDevnetPayment(tokenMint) {
+  const key = "boost-devnet-payment:" + tokenMint;
+  const inMemoryPayment = boostDevnetPayments.get(key);
+  if (inMemoryPayment) return inMemoryPayment;
+  for (const storageName of ["localStorage", "sessionStorage"]) {
+    try {
+      const payment = JSON.parse(window[storageName].getItem(key));
+      if (payment?.reference) return payment;
+    } catch {
+      // The browser may restrict storage access.
+    }
+  }
+  return null;
+}
+
+function saveBoostDevnetPayment(tokenMint, payment) {
+  const key = "boost-devnet-payment:" + tokenMint;
+  boostDevnetPayments.set(key, payment);
+  for (const storageName of ["localStorage", "sessionStorage"]) {
+    try {
+      window[storageName].setItem(key, JSON.stringify(payment));
+      return true;
+    } catch {
+      // Keep the payment in memory if the browser blocks both storage options.
+    }
+  }
+  return false;
+}
+
+function clearBoostDevnetPayment(tokenMint) {
+  const key = "boost-devnet-payment:" + tokenMint;
+  boostDevnetPayments.delete(key);
+  for (const storageName of ["localStorage", "sessionStorage"]) {
+    try {
+      window[storageName].removeItem(key);
+    } catch {
+      // Storage may be unavailable.
+    }
+  }
+}
+
+function showBoostDevnetCheckout(tokenMint, preserveStatus = false) {
+  if (boostDevnetButton.disabled) return;
+  const payment = readBoostDevnetPayment(tokenMint);
+  boostDevnetRecovery.hidden = !payment || Boolean(payment.signature);
+  boostDevnetButton.textContent = payment ? "Check existing payment" : "Pay with Phantom on Devnet";
+  if (!preserveStatus) {
+    boostDevnetSignature.value = "";
+    boostDevnetStatus.textContent = payment?.signature ? "A submitted payment is saved for this token." : "";
+  }
+}
+
+boostDevnetReset.addEventListener("click", () => {
+  if (boostDevnetButton.disabled) return;
+  const tokenMint = document.getElementById("boostPreviewToken").textContent;
+  if (!tokenMint || readBoostDevnetPayment(tokenMint)?.signature) return;
+  clearBoostDevnetPayment(tokenMint);
+  showBoostDevnetCheckout(tokenMint);
+});
 let boostPhantomWallet;
 const boostWalletRegistration = Object.freeze({
   register(...wallets) {
@@ -1217,10 +1299,6 @@ const boostWalletRegistration = Object.freeze({
 });
 window.addEventListener("wallet-standard:register-wallet", event => event.detail(boostWalletRegistration));
 window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: boostWalletRegistration }));
-
-fetch(boostDevnetEndpoint, { cache: "no-store" })
-  .then(response => { boostDevnetForm.hidden = !response.ok; })
-  .catch(() => { boostDevnetForm.hidden = true; });
 
 async function boostDevnetRequest(payload) {
   const response = await fetch(boostDevnetEndpoint, {
@@ -1251,14 +1329,14 @@ function boostSignatureBase58(bytes) {
 
 boostDevnetForm.addEventListener("submit", async event => {
   event.preventDefault();
-  const button = boostDevnetForm.querySelector("button");
+  const button = boostDevnetButton;
   if (button.disabled) return;
   const tokenMint = document.getElementById("boostPreviewToken").textContent;
   if (!tokenMint) return;
-  const storageKey = "boost-devnet-payment:" + tokenMint;
   button.disabled = true;
+  let payment = readBoostDevnetPayment(tokenMint);
+  let saved = true;
   try {
-    let payment = JSON.parse(sessionStorage.getItem(storageKey) || "null");
     if (!payment) {
       const wallet = boostPhantomWallet;
       const connect = wallet?.features["standard:connect"];
@@ -1286,6 +1364,8 @@ boostDevnetForm.addEventListener("submit", async event => {
       if (order.network !== "devnet" || prepared.chain !== boostDevnetChain) {
         throw new Error("The payment could not be prepared for Solana Devnet.");
       }
+      payment = { reference: order.reference };
+      saved = saveBoostDevnetPayment(tokenMint, payment);
       boostDevnetStatus.textContent = "Review the test transfer in Phantom.";
       const transaction = Uint8Array.from(atob(prepared.transaction), character => character.charCodeAt(0));
       let signature;
@@ -1301,24 +1381,33 @@ boostDevnetForm.addEventListener("submit", async event => {
         signature = signed.signature;
       }
       payment = { reference: order.reference, signature };
-      sessionStorage.setItem(storageKey, JSON.stringify(payment));
+      saved = saveBoostDevnetPayment(tokenMint, payment);
     }
 
-    const { result } = await boostDevnetRequest({ action: "verify", ...payment });
+    const signature = payment.signature || boostDevnetSignature.value.trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature)) {
+      throw new Error("Paste the transaction signature from Phantom activity.");
+    }
+    const { result } = await boostDevnetRequest({ action: "verify", reference: payment.reference, signature });
     if (result === "verified") {
       boostDevnetStatus.textContent = "Devnet payment verified.";
-      button.textContent = "Check payment again";
+      clearBoostDevnetPayment(tokenMint);
+      boostDevnetPayments.set("boost-devnet-payment:" + tokenMint, { reference: payment.reference, signature });
+      void refreshBoostSponsoredPreview();
     } else if (result === "pending") {
       boostDevnetStatus.textContent = "Waiting for finalization. Check again in a moment.";
-      button.textContent = "Check payment again";
     } else {
-      boostDevnetStatus.textContent = "Devnet payment could not be verified. Signature: " + payment.signature;
-      button.textContent = "Check payment again";
+      boostDevnetStatus.textContent = "Devnet payment could not be verified. Signature: " + signature;
     }
   } catch (error) {
     boostDevnetStatus.textContent = error.message || "Devnet checkout unavailable.";
   } finally {
     button.disabled = false;
+    const currentToken = document.getElementById("boostPreviewToken").textContent;
+    showBoostDevnetCheckout(currentToken, currentToken === tokenMint);
+    if (currentToken === tokenMint && !saved && boostDevnetStatus.textContent !== "Devnet payment verified.") {
+      boostDevnetStatus.textContent += " Keep this page open to recheck the payment.";
+    }
   }
 });
 
@@ -1343,6 +1432,7 @@ async function checkBoostToken() {
   message.textContent = "✅ Address format looks valid. BOOST is still in preview mode.";
   message.style.color = "#43e6a0";
   document.getElementById("boostPreviewToken").textContent = token;
+  showBoostDevnetCheckout(token);
   preview.style.display = "block";
   name.textContent = "Loading token details...";
   market.textContent = "";

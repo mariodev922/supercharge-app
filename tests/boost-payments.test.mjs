@@ -259,7 +259,21 @@ test("Devnet orders verify through Devnet RPC and stay outside the simulator", a
   for (const entry of [...result.meta.preTokenBalances, ...result.meta.postTokenBalances]) {
     entry.mint = order.mint;
   }
+  const readDevnetListings = async () => {
+    const response = await worker.fetch(new Request(origin + devnet), env);
+    assert.equal(response.status, 200);
+    return (await response.json()).listings;
+  };
+  assert.deepEqual(await readDevnetListings(), []);
   assert.deepEqual(await (await post(devnet, verify)).json(), { result: "verified" });
+  const [listing] = await readDevnetListings();
+  assert.equal(listing.tokenMint, recipient);
+  assert.ok(listing.endsAt > Date.now() / 1000);
+  assert.deepEqual(await (await post(devnet, verify)).json(), { result: "verified" });
+  assert.deepEqual(await readDevnetListings(), [listing]);
+  await db.prepare("UPDATE boost_payment_orders SET verified_at = unixepoch() - 86400 WHERE reference = ?")
+    .bind(order.reference).run();
+  assert.deepEqual(await readDevnetListings(), []);
   const listingResponse = await worker.fetch(new Request(origin + simulation), env);
   assert.deepEqual((await listingResponse.json()).listings, []);
 });
