@@ -6,6 +6,13 @@
     "directory": ".",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "BOOST_PRODUCTION_DB",
+      "database_name": "supercharge-boost-production",
+      "database_id": "9fa6974d-b3e0-4780-863b-a45141907bfa"
+    }
+  ],
   "previews": {
     "vars": {
       "BOOST_PAYMENT_PREVIEW": "enabled",
