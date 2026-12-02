@@ -56,22 +56,33 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
 }
 
 
-#boostSponsoredListings { list-style:none; padding:0; display:grid; gap:10px; }
-.boost-listing { padding:14px; background:#09192d; border:1px solid #284b6d; border-radius:12px; }
+#boostSponsoredListings { list-style:none; padding:0; display:grid; gap:6px; }
+.boost-listing { padding:0; background:#09192d; border:1px solid #284b6d; border-radius:12px; }
 .boost-listing-header { display:flex; align-items:center; gap:10px; }
-.boost-listing-icon { display:grid; place-items:center; flex:0 0 40px; height:40px; border-radius:10px; overflow:hidden; background:#153554; color:#b8dbf8; font-weight:700; }
+.boost-listing-icon { display:grid; place-items:center; flex:0 0 28px; height:28px; border-radius:10px; overflow:hidden; background:#153554; color:#b8dbf8; font-weight:700; }
 .boost-listing-icon img { width:100%; height:100%; object-fit:cover; }
 .boost-listing-icon img + span { display:none; }
-.boost-listing-identity { display:grid; gap:3px; min-width:0; flex:1; overflow-wrap:anywhere; }
+.boost-listing-identity { display:grid; gap:1px; min-width:0; flex:1; overflow-wrap:anywhere; }
 .boost-listing-muted { color:#a8bed4; font-size:.8rem; }
 .boost-listing-tag { color:#63d8ff; font-size:.75rem; font-weight:700; }
-.boost-listing-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0 8px; }
-.boost-listing-metrics div { background:#102743; padding:7px; border-radius:7px; min-width:0; overflow-wrap:anywhere; }
+.boost-listing-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0 0 6px; }
+.boost-listing-metrics div { background:#102743; padding:5px; border-radius:7px; min-width:0; overflow-wrap:anywhere; }
 .boost-listing-metrics dt { color:#a8bed4; font-size:.72rem; }
 .boost-listing-metrics dd { margin:3px 0 0; font-size:.85rem; font-weight:700; }
 .boost-listing-gain { color:#63e5ad; }
 .boost-listing-loss { color:#ff969a; }
 .boost-listing-address { display:block; overflow-wrap:anywhere; margin-top:5px; }
+
+.boost-listing summary { display:block; padding:8px 10px; cursor:pointer; }
+.boost-listing summary::-webkit-details-marker { display:none; }
+.boost-listing summary:focus-visible { outline:2px solid #63d8ff; outline-offset:-2px; border-radius:12px; }
+.boost-listing summary::marker { content:""; }
+.boost-listing-chevron { color:#a8bed4; }
+.boost-listing details[open] .boost-listing-chevron { transform:rotate(90deg); }
+.boost-listing-quick { display:flex; flex-wrap:wrap; gap:3px 12px; margin-top:5px; font-size:.78rem; }
+.boost-listing-quick span { white-space:nowrap; }
+.boost-listing-quick-label { color:#a8bed4; margin-right:4px; }
+.boost-listing-details { padding:0 10px 8px; }
 </style>
 </head>
 <body>
@@ -1148,11 +1159,15 @@ function renderBoostPreviewListingStatus() {
 
 const boostListingMarkets = new Map();
 
-function createBoostListingRow(listing) {
+function createBoostListingRow(listing, openListings) {
   const pair = boostListingMarkets.get(listing.tokenMint);
   const item = document.createElement("li");
   item.className = "boost-listing";
-  const header = document.createElement("div");
+  const disclosure = document.createElement("details");
+  disclosure.dataset.listing = listing.source + ":" + listing.tokenMint;
+  disclosure.open = openListings.has(disclosure.dataset.listing);
+  const summary = document.createElement("summary");
+  const header = document.createElement("span");
   header.className = "boost-listing-header";
   const icon = document.createElement("span");
   icon.className = "boost-listing-icon";
@@ -1169,7 +1184,7 @@ function createBoostListingRow(listing) {
     image.src = pair.info.imageUrl;
     icon.prepend(image);
   }
-  const identity = document.createElement("div");
+  const identity = document.createElement("span");
   identity.className = "boost-listing-identity";
   const name = document.createElement("strong");
   name.textContent = pair?.baseToken?.name || listing.tokenMint.slice(0, 8) + "…" + listing.tokenMint.slice(-4);
@@ -1180,10 +1195,18 @@ function createBoostListingRow(listing) {
   const sponsored = document.createElement("span");
   sponsored.className = "boost-listing-tag";
   sponsored.textContent = "Sponsored";
-  header.append(icon, identity, sponsored);
-  item.append(header);
+  const chevron = document.createElement("span");
+  chevron.className = "boost-listing-chevron";
+  chevron.setAttribute("aria-hidden", "true");
+  chevron.textContent = "›";
+  header.append(icon, identity, sponsored, chevron);
+  summary.append(header);
+  const details = document.createElement("div");
+  details.className = "boost-listing-details";
 
   if (pair) {
+    const quick = document.createElement("span");
+    quick.className = "boost-listing-quick";
     const metrics = document.createElement("dl");
     metrics.className = "boost-listing-metrics";
     const asUsd = value => value != null && value !== "" && Number.isFinite(Number(value))
@@ -1193,9 +1216,9 @@ function createBoostListingRow(listing) {
     const formattedPrice = price > 0 && Number.isFinite(price)
       ? "$" + (price < 0.00000001 ? price.toExponential(3) : price.toLocaleString("en-US", { maximumSignificantDigits: 5 }))
       : "—";
-    for (const [label, value, isChange] of [
-      ["Price", formattedPrice], ["1h change", pair.priceChange?.h1, true],
-      ["24h change", pair.priceChange?.h24, true], ["Market cap", asUsd(pair.marketCap)],
+    for (const [label, value, isChange, inSummary] of [
+      ["Price", formattedPrice, false, true], ["Market cap", asUsd(pair.marketCap), false, true],
+      ["24h", pair.priceChange?.h24, true, true], ["1h change", pair.priceChange?.h1, true],
       ["Liquidity", asUsd(pair.liquidity?.usd)], ["24h volume", asUsd(pair.volume?.h24)]
     ]) {
       const cell = document.createElement("div");
@@ -1207,10 +1230,23 @@ function createBoostListingRow(listing) {
         detail.textContent = (value > 0 ? "+" : "") + value.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
         if (value !== 0) detail.className = value > 0 ? "boost-listing-gain" : "boost-listing-loss";
       }
-      cell.append(term, detail);
-      metrics.append(cell);
+      if (inSummary) {
+        const quickMetric = document.createElement("span");
+        const quickLabel = document.createElement("span");
+        quickLabel.className = "boost-listing-quick-label";
+        quickLabel.textContent = label;
+        const quickValue = document.createElement("strong");
+        quickValue.className = detail.className;
+        quickValue.textContent = detail.textContent;
+        quickMetric.append(quickLabel, quickValue);
+        quick.append(quickMetric);
+      } else {
+        cell.append(term, detail);
+        metrics.append(cell);
+      }
     }
-    item.append(metrics);
+    summary.append(quick);
+    details.append(metrics);
   }
   const end = document.createElement("div");
   end.className = "boost-listing-muted";
@@ -1218,7 +1254,9 @@ function createBoostListingRow(listing) {
   const address = document.createElement("small");
   address.className = "boost-listing-address boost-listing-muted";
   address.textContent = listing.tokenMint;
-  item.append(end, address);
+  details.append(end, address);
+  disclosure.append(summary, details);
+  item.append(disclosure);
   return item;
 }
 
@@ -1255,7 +1293,8 @@ function renderBoostSponsoredListings(listings) {
   renderBoostPreviewListingStatus();
   clearTimeout(boostSponsoredExpiry);
   const active = listings.filter(listing => listing.endsAt * 1000 > Date.now());
-  boostSponsoredListings.replaceChildren(...active.map(createBoostListingRow));
+  const openListings = new Set([...boostSponsoredListings.querySelectorAll("details[open]")].map(row => row.dataset.listing));
+  boostSponsoredListings.replaceChildren(...active.map(listing => createBoostListingRow(listing, openListings)));
   boostSponsoredEmpty.hidden = active.length > 0;
   if (active.length) {
     const nextExpiry = Math.min(...active.map(listing => listing.endsAt * 1000));
