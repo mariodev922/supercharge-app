@@ -119,7 +119,22 @@ export async function handleBoostDevnet(request, env) {
   if (!db || env.BOOST_DEVNET !== "enabled" || !owner || !recipient) {
     return json({ enabled: false }, 404);
   }
-  if (request.method === "GET") return json({ enabled: true, network: "devnet" });
+  if (request.method === "GET") {
+    try {
+      const { results: listings } = await db.prepare(
+        `SELECT token_mint AS tokenMint, MAX(verified_at + listing_duration_seconds) AS endsAt
+         FROM boost_payment_orders
+         WHERE reference LIKE 'boost-devnet:%' AND signature IS NOT NULL AND token_mint IS NOT NULL
+           AND verified_at + listing_duration_seconds > unixepoch()
+         GROUP BY token_mint
+         ORDER BY endsAt DESC, tokenMint
+         LIMIT 20`
+      ).bind().all();
+      return json({ enabled: true, network: "devnet", listings });
+    } catch {
+      return json({ error: "Devnet listings are temporarily unavailable." }, 503);
+    }
+  }
   if (request.method !== "POST") {
     return new Response(null, { status: 405, headers: { Allow: "GET, POST" } });
   }
