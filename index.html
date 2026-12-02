@@ -55,6 +55,23 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
   }
 }
 
+
+#boostSponsoredListings { list-style:none; padding:0; display:grid; gap:10px; }
+.boost-listing { padding:14px; background:#09192d; border:1px solid #284b6d; border-radius:12px; }
+.boost-listing-header { display:flex; align-items:center; gap:10px; }
+.boost-listing-icon { display:grid; place-items:center; flex:0 0 40px; height:40px; border-radius:10px; overflow:hidden; background:#153554; color:#b8dbf8; font-weight:700; }
+.boost-listing-icon img { width:100%; height:100%; object-fit:cover; }
+.boost-listing-icon img + span { display:none; }
+.boost-listing-identity { display:grid; gap:3px; min-width:0; flex:1; overflow-wrap:anywhere; }
+.boost-listing-muted { color:#a8bed4; font-size:.8rem; }
+.boost-listing-tag { color:#63d8ff; font-size:.75rem; font-weight:700; }
+.boost-listing-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0 8px; }
+.boost-listing-metrics div { background:#102743; padding:7px; border-radius:7px; min-width:0; overflow-wrap:anywhere; }
+.boost-listing-metrics dt { color:#a8bed4; font-size:.72rem; }
+.boost-listing-metrics dd { margin:3px 0 0; font-size:.85rem; font-weight:700; }
+.boost-listing-gain { color:#63e5ad; }
+.boost-listing-loss { color:#ff969a; }
+.boost-listing-address { display:block; overflow-wrap:anywhere; margin-top:5px; }
 </style>
 </head>
 <body>
@@ -1039,7 +1056,7 @@ item.style.marginBottom = "16px";
   <section id="boostSponsoredPreview" hidden aria-labelledby="boostSponsoredTitle">
     <h3 id="boostSponsoredTitle">Sponsored listings</h3>
     <p id="boostSponsoredEmpty">No active listings.</p>
-    <ul id="boostSponsoredListings" style="overflow-wrap:anywhere;"></ul>
+    <ul id="boostSponsoredListings"></ul>
   </section>
   <p>Give your Solana token more visibility.</p>
   <p>Promoted listings will be clearly labelled Sponsored.</p>
@@ -1128,21 +1145,116 @@ function renderBoostPreviewListingStatus() {
     isListed ? "Sponsored • Active listing (" + activeSources.join(", ") + ")" : "Sponsored • Preview only";
 }
 
+
+const boostListingMarkets = new Map();
+
+function createBoostListingRow(listing) {
+  const pair = boostListingMarkets.get(listing.tokenMint);
+  const item = document.createElement("li");
+  item.className = "boost-listing";
+  const header = document.createElement("div");
+  header.className = "boost-listing-header";
+  const icon = document.createElement("span");
+  icon.className = "boost-listing-icon";
+  icon.setAttribute("aria-hidden", "true");
+  const fallback = document.createElement("span");
+  fallback.textContent = pair?.baseToken?.symbol?.slice(0, 2) || "◎";
+  icon.append(fallback);
+  if (typeof pair?.info?.imageUrl === "string" && pair.info.imageUrl.startsWith("https://")) {
+    const image = document.createElement("img");
+    image.alt = "";
+    image.loading = "lazy";
+    image.referrerPolicy = "no-referrer";
+    image.addEventListener("error", () => image.remove(), { once: true });
+    icon.prepend(image);
+  }
+  const identity = document.createElement("div");
+  identity.className = "boost-listing-identity";
+  const name = document.createElement("strong");
+  name.textContent = pair?.baseToken?.name || listing.tokenMint.slice(0, 8) + "…" + listing.tokenMint.slice(-4);
+  const network = document.createElement("span");
+  network.className = "boost-listing-muted";
+  network.textContent = [pair?.baseToken?.symbol, listing.source].filter(Boolean).join(" · ");
+  identity.append(name, network);
+  const sponsored = document.createElement("span");
+  sponsored.className = "boost-listing-tag";
+  sponsored.textContent = "Sponsored";
+  header.append(icon, identity, sponsored);
+  item.append(header);
+
+  if (pair) {
+    const metrics = document.createElement("dl");
+    metrics.className = "boost-listing-metrics";
+    const asUsd = value => value != null && value !== "" && Number.isFinite(Number(value))
+      ? "$" + formatMoney(value)
+      : "—";
+    const price = Number(pair.priceUsd);
+    const formattedPrice = price > 0 && Number.isFinite(price)
+      ? "$" + (price < 0.00000001 ? price.toExponential(3) : price.toLocaleString("en-US", { maximumSignificantDigits: 5 }))
+      : "—";
+    for (const [label, value, isChange] of [
+      ["Price", formattedPrice], ["1h change", pair.priceChange?.h1, true],
+      ["24h change", pair.priceChange?.h24, true], ["Market cap", asUsd(pair.marketCap)],
+      ["Liquidity", asUsd(pair.liquidity?.usd)], ["24h volume", asUsd(pair.volume?.h24)]
+    ]) {
+      const cell = document.createElement("div");
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const detail = document.createElement("dd");
+      detail.textContent = value ?? "—";
+      if (isChange && Number.isFinite(value)) {
+        detail.textContent = (value > 0 ? "+" : "") + value.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
+        if (value !== 0) detail.className = value > 0 ? "boost-listing-gain" : "boost-listing-loss";
+      }
+      cell.append(term, detail);
+      metrics.append(cell);
+    }
+    item.append(metrics);
+  }
+  const end = document.createElement("div");
+  end.className = "boost-listing-muted";
+  end.textContent = "Ends " + new Date(listing.endsAt * 1000).toLocaleString();
+  const address = document.createElement("small");
+  address.className = "boost-listing-address boost-listing-muted";
+  address.textContent = listing.tokenMint;
+  item.append(end, address);
+  return item;
+}
+
+async function refreshBoostListingMarkets(refresh) {
+  const listings = [...boostListingsByEndpoint.values()].flat();
+  const mints = [...new Set(listings.filter(listing => listing.endsAt * 1000 > Date.now()).map(listing => listing.tokenMint))];
+  const requests = [];
+  for (let start = 0; start < mints.length; start += 30) {
+    const batch = mints.slice(start, start + 30);
+    requests.push((async () => {
+      const response = await fetch("https://api.dexscreener.com/tokens/v1/solana/" + batch.map(encodeURIComponent).join(","));
+      if (!response.ok) return;
+      const pairs = await response.json();
+      if (refresh !== boostSponsoredRefresh || !Array.isArray(pairs)) return;
+      const markets = new Map();
+      for (const pair of pairs) {
+        const mint = pair?.baseToken?.address;
+        if (pair?.chainId !== "solana" || !batch.includes(mint)) continue;
+        if (!markets.has(mint) || (pair.liquidity?.usd || 0) > (markets.get(mint).liquidity?.usd || 0)) {
+          markets.set(mint, pair);
+        }
+      }
+      for (const mint of batch) {
+        if (markets.has(mint)) boostListingMarkets.set(mint, markets.get(mint));
+        else boostListingMarkets.delete(mint);
+      }
+    })());
+  }
+  await Promise.allSettled(requests);
+  if (refresh === boostSponsoredRefresh && requests.length) renderBoostSponsoredListings(listings);
+}
+
 function renderBoostSponsoredListings(listings) {
   renderBoostPreviewListingStatus();
   clearTimeout(boostSponsoredExpiry);
   const active = listings.filter(listing => listing.endsAt * 1000 > Date.now());
-  boostSponsoredListings.replaceChildren(...active.map(listing => {
-    const item = document.createElement("li");
-    const address = document.createElement("strong");
-    address.textContent = listing.tokenMint;
-    const end = document.createElement("div");
-    end.textContent = "Ends " + new Date(listing.endsAt * 1000).toLocaleString();
-    const source = document.createElement("span");
-    source.textContent = " · " + listing.source;
-    item.append(address, source, end);
-    return item;
-  }));
+  boostSponsoredListings.replaceChildren(...active.map(createBoostListingRow));
   boostSponsoredEmpty.hidden = active.length > 0;
   if (active.length) {
     const nextExpiry = Math.min(...active.map(listing => listing.endsAt * 1000));
@@ -1185,6 +1297,7 @@ async function refreshBoostSponsoredPreview() {
     boostSponsoredPreview.hidden = boostListingsByEndpoint.size === 0;
     renderBoostSponsoredListings([...boostListingsByEndpoint.values()].flat());
   }));
+  if (refresh === boostSponsoredRefresh) void refreshBoostListingMarkets(refresh);
 }
 
 void refreshBoostSponsoredPreview();
