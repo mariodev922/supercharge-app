@@ -20,7 +20,7 @@ export async function createBoostPaymentOrder(db, { recipient, owner, amount, to
     throw new TypeError("Invalid BOOST payment terms");
   }
 
-  const prefix = network === "devnet" ? "boost-devnet" : "boost";
+  const prefix = network === "simulation" ? "boost" : "boost-" + network;
   const reference = `${prefix}:${crypto.randomUUID()}`;
   await db.prepare(
     `INSERT INTO boost_payment_orders
