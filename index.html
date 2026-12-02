@@ -1368,7 +1368,7 @@ function setupBoostCheckout({ idPrefix, endpoint, network, label }) {
         const wallet = boostPhantomWallet;
         const connect = wallet?.features["standard:connect"];
         const signer = wallet?.features["solana:signAndSendTransaction"];
-        const provider = window.phantom?.solana;
+        const provider = window.phantom?.solana || window.solana;
         let account;
         let payer;
         if (connect && signer) {
@@ -1378,7 +1378,7 @@ function setupBoostCheckout({ idPrefix, endpoint, network, label }) {
             throw new Error("Select Solana " + label + " in Phantom before paying.");
           }
           payer = account.address;
-        } else if (network === "devnet" && provider?.isPhantom && typeof provider.request === "function") {
+        } else if (provider?.isPhantom && typeof provider.connect === "function" && typeof provider.request === "function") {
           const connection = await provider.connect();
           payer = connection.publicKey.toString();
         } else {
@@ -1404,6 +1404,7 @@ function setupBoostCheckout({ idPrefix, endpoint, network, label }) {
           const [signed] = await signer.signAndSendTransaction({ account, chain, transaction });
           signature = boostSignatureBase58(signed.signature);
         } else {
+          // The Worker prepares the transaction with a recent blockhash from the selected network.
           // Phantom mobile deserializes a full wire transaction, including the signature slot.
           const signed = await provider.request({
             method: "signAndSendTransaction",
