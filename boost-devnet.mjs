@@ -128,7 +128,7 @@ export function handleBoostMainnet(request, env) {
   return handleCheckout(request, {
     enabled: env.BOOST_MAINNET === "enabled" && validAmount, db: env.BOOST_PRODUCTION_DB,
     owner: env.BOOST_MAINNET_OWNER, recipient: env.BOOST_MAINNET_RECIPIENT,
-    endpoints: ["https://api.mainnet-beta.solana.com"],
+    endpoints: [env.HELIUS_RPC_URL?.trim(), "https://api.mainnet-beta.solana.com"].filter(Boolean),
     mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", amount, network: "mainnet",
     chain: "solana:mainnet", label: "Mainnet"
   });
