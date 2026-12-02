@@ -1496,7 +1496,7 @@ function setupBoostCheckout({ idPrefix, endpoint, network, label }) {
     checkoutRecovery.hidden = !payment || Boolean(payment.signature);
     checkoutButton.textContent = payment ? "Check existing payment" : "Pay with Phantom on " + label;
     if (!preserveStatus) {
-      checkoutSignature.value = "";
+      checkoutSignature.value = payment?.recoverySignature || "";
       checkoutStatus.textContent = payment?.signature ? "A submitted payment is saved for this token." : "";
     }
   }
@@ -1585,6 +1585,10 @@ function setupBoostCheckout({ idPrefix, endpoint, network, label }) {
       const signature = payment.signature || checkoutSignature.value.trim();
       if (!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature)) {
         throw new Error("Paste the transaction signature from Phantom activity.");
+      }
+      if (!payment.signature) {
+        payment = { ...payment, recoverySignature: signature };
+        saved = saveCheckoutPayment(tokenMint, payment);
       }
       const { result } = await checkoutRequest({ action: "verify", reference: payment.reference, signature });
       if (result === "verified") {
