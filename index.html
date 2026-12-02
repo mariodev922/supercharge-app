@@ -102,6 +102,16 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
   .section-nav a{font-size:clamp(10px,3.3vw,14px)}
   #tokenChart,#walletActivity,#holderAnalysis{scroll-margin-top:12px}
 }
+.search-shortcuts{position:sticky;top:57px;z-index:10;display:flex;flex-wrap:wrap;gap:4px;padding:6px;margin:12px 0;background:#0c2040;border:1px solid #24466e;border-radius:12px}
+.search-shortcuts a{flex:1;min-height:44px;justify-content:center;padding:4px;font-size:14px;white-space:nowrap;border-radius:8px;text-decoration:none}
+.search-shortcuts a:hover{background:#173a59}
+[data-section="search"]:not(:has(#walletMap)) .wallet-map-shortcut{display:none}
+#chartSection,#riskScanner,#holderAnalysis,#walletMap{scroll-margin-top:123px}
+@media(max-width:600px){
+  .search-shortcuts{top:env(safe-area-inset-top)}
+  .search-shortcuts a{font-size:13px}
+  #chartSection,#riskScanner,#holderAnalysis,#walletMap{scroll-margin-top:calc(66px + env(safe-area-inset-top))}
+}
 </style>
 </head>
 <body>
@@ -176,7 +186,13 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
 <button type="button" class="secondary-action" onclick="saveToken()">Save Token</button>
 <div id="result"></div>
 </section>
-    <section style="margin-top:25px;background:#102747;padding:20px;border-radius:16px;">
+    <nav class="search-shortcuts" aria-label="Token research tools">
+      <a class="section-link" href="#chartSection">Chart</a>
+      <a class="section-link" href="#riskScanner">Risk</a>
+      <a class="section-link" href="#holderAnalysis">Holders</a>
+      <a class="section-link wallet-map-shortcut" href="#walletMap">Wallet Map</a>
+    </nav>
+    <section id="chartSection" style="background:#102747;padding:20px;border-radius:16px;">
   <h2 style="color:#39bfff;">📈 Live Token Chart</h2>
   <div id="tokenChart">
     <p>Search for a token to view its chart.</p>
@@ -187,7 +203,7 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
 </div>
   
 </section>
-    <div class="grid"><div class="card"><h3>🛡️ Risk Scanner</h3><p>Research risk indicators before trading.</p>
+    <div class="grid"><div class="card" id="riskScanner"><h3>🛡️ Risk Scanner</h3><p>Research risk indicators before trading.</p>
  <button onclick="scanRisk()">🛡️ Scan Token Risk</button>
   <div id="riskResult" style="overflow-wrap:anywhere"></div></div>
   
@@ -321,6 +337,11 @@ function showAppSection(section, updateHistory = true) {
 
 function showSectionFromUrl() {
   const section = location.hash.slice(1);
+  if (["chartSection", "riskScanner", "holderAnalysis", "walletMap"].includes(section)) {
+    showAppSection("search", false);
+    document.getElementById(section)?.scrollIntoView();
+    return;
+  }
   showAppSection(section === "supercharge-boost" ? "boost" : section, false);
 }
 
@@ -536,6 +557,11 @@ function showWatchlist() {
   const saved = JSON.parse(localStorage.getItem("superchargeWatchlist") || "[]");
   const list = document.getElementById("watchlist");
   list.textContent = "";
+  if (saved.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "Saved tokens will appear here.";
+    list.appendChild(empty);
+  }
   saved.forEach(token => {
     const item = document.createElement("p");
     item.innerHTML = '<span class="token-info"></span>';
@@ -2029,6 +2055,7 @@ barNote.style.color = "#94a3b8";
 barNote.style.marginBottom = "16px";
 results.appendChild(barNote);
   const walletMapHeading = document.createElement("h3");
+walletMapHeading.id = "walletMap";
 walletMapHeading.textContent = "🫧 SUPERCHARGE Wallet Map";
 walletMapHeading.style.color = "#55c9ff";
 walletMapHeading.style.marginTop = "24px";
