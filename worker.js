@@ -1,4 +1,4 @@
-import { captureHolderSnapshot } from "./holder-snapshots.mjs";
+import { captureHolderSnapshot, readHolderHistory } from "./holder-snapshots.mjs";
 import { handleBoostDevnet, handleBoostMainnet } from "./boost-devnet.mjs";
 import { handleBoostPaymentPreview } from "./boost-payment-preview.mjs";
 
@@ -29,6 +29,10 @@ const worker = {
 
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/holder-history") {
+      return readHolderHistory(request, env.HOLDER_HISTORY_DB);
+    }
 
     if (url.pathname === "/api/boost-payment-preview") {
       return handleBoostPaymentPreview(request, env);
