@@ -2,6 +2,11 @@
   "main": "worker.js",
   "name": "supercharge-app",
   "compatibility_date": "2026-10-21",
+  "triggers": {
+    "crons": [
+      "0 14 * * *"
+    ]
+  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
@@ -11,6 +16,11 @@
       "binding": "BOOST_PRODUCTION_DB",
       "database_name": "supercharge-boost-production",
       "database_id": "9fa6974d-b3e0-4780-863b-a45141907bfa"
+    },
+    {
+      "binding": "HOLDER_HISTORY_DB",
+      "database_name": "supercharge-holder-history",
+      "database_id": "f403671b-daf6-4520-adc2-565aa921bc89"
     }
   ],
   "vars": {
