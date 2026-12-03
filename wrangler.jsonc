@@ -1,6 +1,7 @@
 {
   "main": "worker.js",
   "name": "supercharge-app",
+"main": "worker.js",
   "compatibility_date": "2026-10-21",
   "assets": {
     "directory": ".",
