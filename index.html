@@ -2217,6 +2217,86 @@ if (Number.isFinite(group.supplyPercentage)) {
 
 results.appendChild(sharedOwnersSection);
 
+
+    if (mint === "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263") {
+      const history = document.createElement("details");
+      history.style.cssText = "background:#0c2040;padding:14px;border-radius:12px;margin:0 0 16px";
+      const summary = document.createElement("summary");
+      summary.textContent = "BONK holder history";
+      summary.style.cursor = "pointer";
+      const body = document.createElement("div");
+      history.append(summary, body);
+      results.appendChild(history);
+
+      let loaded = false;
+      let loading = false;
+      history.addEventListener("toggle", async () => {
+        if (!history.open || loaded || loading) return;
+        loading = true;
+        body.textContent = "Loading holder history…";
+
+        try {
+          const response = await fetch("/api/holder-history");
+          if (!response.ok) throw new Error("Holder history request failed.");
+          const { snapshots } = await response.json();
+          body.textContent = "";
+
+          const latest = snapshots.at(-1);
+          if (!latest) {
+            body.textContent = "Waiting for the first daily snapshot.";
+            loaded = true;
+            return;
+          }
+
+          const note = document.createElement("p");
+          note.textContent = snapshots.length === 1
+            ? "One snapshot saved. Daily comparisons appear after the next capture."
+            : "Daily share of total supply across the last seven UTC days. A dash means the account was outside the captured top accounts that day.";
+          const label = document.createElement("label");
+          label.textContent = "Token account ";
+          const select = document.createElement("select");
+          select.style.maxWidth = "100%";
+          latest.accounts.slice(0, 5).forEach(({ address }) => {
+            const option = document.createElement("option");
+            option.value = address;
+            option.textContent = address.slice(0, 8) + "…" + address.slice(-6);
+            select.appendChild(option);
+          });
+          label.appendChild(select);
+
+          const table = document.createElement("table");
+          table.style.cssText = "width:100%;text-align:left;margin-top:12px";
+          const head = table.createTHead().insertRow();
+          for (const title of ["Snapshot date (UTC)", "Share of supply"]) {
+            const cell = document.createElement("th");
+            cell.scope = "col";
+            cell.textContent = title;
+            head.appendChild(cell);
+          }
+          const rows = table.createTBody();
+          const renderHistory = () => {
+            rows.replaceChildren();
+            for (const snapshot of snapshots) {
+              const account = snapshot.accounts.find(entry => entry.address === select.value);
+              const row = rows.insertRow();
+              row.insertCell().textContent = snapshot.day;
+              row.insertCell().textContent = account
+                ? ((Number(account.amount) / Number(snapshot.supplyRaw)) * 100).toFixed(4) + "%"
+                : "—";
+            }
+          };
+          select.addEventListener("change", renderHistory);
+          renderHistory();
+          body.append(note, label, table);
+          loaded = true;
+        } catch {
+          body.textContent = "History is unavailable. Close and reopen this panel to retry.";
+        } finally {
+          loading = false;
+        }
+      });
+    }
+
     const walletMap = document.createElement("div");
 walletMap.style.display = "flex";
 walletMap.style.flexWrap = "wrap";
