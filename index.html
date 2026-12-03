@@ -112,6 +112,17 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
   .search-shortcuts a{font-size:13px}
   #chartSection,#riskScanner,#holderAnalysis,#walletMap{scroll-margin-top:calc(66px + env(safe-area-inset-top))}
 }
+.risk-game{margin-top:14px;border-color:#2d6c8e}
+.risk-game h2{color:#e6f5ff;margin:0}
+.risk-game-options{display:grid;gap:8px;margin:12px 0}
+.risk-game-option{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;border:1px solid #315982;border-radius:10px;background:#0c2040;cursor:pointer}
+.risk-game-option input{width:auto;margin:0;accent-color:#39bfff}
+.risk-game-option:focus-within{outline:2px solid #72d4ff;outline-offset:2px}
+.risk-game-option strong{margin-left:auto;color:#a6e3ff;text-align:right}
+.risk-game fieldset{border:0;padding:0;margin:0;min-width:0}
+.risk-game button{min-height:44px}
+.risk-game [role="status"]{margin-top:12px;line-height:1.5}
+#spot-the-risk{scroll-margin-top:66px}
 </style>
 </head>
 <body>
@@ -144,6 +155,24 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
     <ul id="boostSponsoredListings"></ul>
   </section>
     </div>
+    <section id="spot-the-risk" class="risk-game card" aria-labelledby="riskGameTitle">
+      <h2 id="riskGameTitle">Spot the Risk</h2>
+      <p>Three fictional tokens. Pick the clue you’d investigate first.</p>
+      <p id="riskGameProgress"></p>
+      <form id="riskGameForm">
+        <fieldset>
+          <legend id="riskGameQuestion"></legend>
+          <div id="riskGameOptions" class="risk-game-options"></div>
+        </fieldset>
+        <button type="submit">Check my answer</button>
+      </form>
+      <div id="riskGameFeedback" role="status" aria-atomic="true"></div>
+      <button id="riskGameNext" type="button" hidden>Next round</button>
+      <div id="riskGameFinish" hidden>
+        <a class="section-link" href="#riskScanner">Try the Risk Scanner</a>
+        <button id="riskGameReplay" class="secondary-action" type="button">Play again</button>
+      </div>
+    </section>
     <div class="grid"><div class="card"><h3>🔎 Coin Radar</h3><p>Discover recently listed Solana tokens.</p><button onclick="loadCoinRadar()">🔄 Discover Tokens</button>
 
 <div style="margin:12px 0; display:grid; gap:12px;">
@@ -337,6 +366,11 @@ function showAppSection(section, updateHistory = true) {
 
 function showSectionFromUrl() {
   const section = location.hash.slice(1);
+  if (section === "spot-the-risk") {
+    showAppSection("discover", false);
+    document.getElementById(section)?.scrollIntoView();
+    return;
+  }
   if (["chartSection", "riskScanner", "holderAnalysis", "walletMap"].includes(section)) {
     showAppSection("search", false);
     document.getElementById(section)?.scrollIntoView();
@@ -2606,6 +2640,106 @@ link.style.margin = "4px 0";
   }
 }
   
+</script>
+<script>
+(() => {
+  const rounds = [
+    {
+      token: "Orbit Berry",
+      values: ["$8 million", "$16,000", "17%"],
+      answer: 1,
+      explanation: "The selected pool holds $16,000 in liquidity, just 0.2% of the market cap. Check other pools and how much the price would move on a trade."
+    },
+    {
+      token: "Cloud Koi",
+      values: ["$3 million", "$240,000", "74%"],
+      answer: 2,
+      explanation: "The top 10 token accounts hold 74% of supply. Check which accounts belong to pools or exchanges and whether one owner controls several accounts."
+    },
+    {
+      token: "Neon Acorn",
+      values: ["Not available", "$120,000", "22%"],
+      answer: 0,
+      explanation: "The market cap is missing. Check whether circulating supply and price can be verified before comparing liquidity with valuation."
+    }
+  ];
+  const labels = ["Market cap", "Selected pool liquidity", "Top 10 token accounts"];
+  const form = document.getElementById("riskGameForm");
+  const progress = document.getElementById("riskGameProgress");
+  const question = document.getElementById("riskGameQuestion");
+  const options = document.getElementById("riskGameOptions");
+  const feedback = document.getElementById("riskGameFeedback");
+  const next = document.getElementById("riskGameNext");
+  const finish = document.getElementById("riskGameFinish");
+  let roundIndex = 0;
+  let score = 0;
+  let answered = false;
+
+  function showRound(focus = false) {
+    const round = rounds[roundIndex];
+    answered = false;
+    form.hidden = false;
+    form.querySelector("button").disabled = false;
+    form.querySelector("fieldset").disabled = false;
+    progress.textContent = "Round " + (roundIndex + 1) + " of " + rounds.length;
+    question.textContent = round.token + " — where would you start?";
+    feedback.textContent = "";
+    next.hidden = true;
+    finish.hidden = true;
+    options.replaceChildren(...labels.map((label, index) => {
+      const option = document.createElement("label");
+      option.className = "risk-game-option";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "riskClue";
+      input.value = String(index);
+      input.required = true;
+      const value = document.createElement("strong");
+      value.textContent = round.values[index];
+      option.append(input, label, value);
+      return option;
+    }));
+    if (focus) options.querySelector("input").focus();
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const selected = new FormData(form).get("riskClue");
+    if (answered || selected === null) return;
+    answered = true;
+    const round = rounds[roundIndex];
+    const correct = Number(selected) === round.answer;
+    score += Number(correct);
+    feedback.textContent = (correct ? "Good call. " : "I’d start with " + labels[round.answer].toLowerCase() + ". ") + round.explanation;
+    form.querySelector("fieldset").disabled = true;
+    form.querySelector("button").disabled = true;
+    next.textContent = roundIndex === rounds.length - 1 ? "See score" : "Next round";
+    next.hidden = false;
+    next.focus();
+  });
+
+  next.addEventListener("click", () => {
+    if (!answered) return;
+    if (roundIndex < rounds.length - 1) {
+      roundIndex += 1;
+      showRound(true);
+      return;
+    }
+    form.hidden = true;
+    next.hidden = true;
+    progress.textContent = "You scored " + score + " out of " + rounds.length + ".";
+    feedback.textContent = "The clues tell you what to investigate. A single number can’t establish whether a token is safe.";
+    finish.hidden = false;
+    finish.querySelector("a").focus();
+  });
+
+  document.getElementById("riskGameReplay").addEventListener("click", () => {
+    roundIndex = 0;
+    score = 0;
+    showRound(true);
+  });
+  showRound();
+})();
 </script>
 </body>
 </html>
