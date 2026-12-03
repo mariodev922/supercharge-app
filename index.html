@@ -633,6 +633,18 @@ item.appendChild(removeBtn);
   });
 }
 showWatchlist();
+function createTokenResearchButton(tokenAddress) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary-action";
+  button.textContent = "Research in SUPERCHARGE";
+  button.addEventListener("click", () => {
+    document.getElementById("token").value = tokenAddress;
+    void searchToken();
+  });
+  return button;
+}
+
 async function loadCoinRadar() {
   const box = document.getElementById("radarResults");
   box.textContent = "Searching for Solana tokens...";
@@ -727,6 +739,8 @@ if (minLiq > 0 && !(Number.isFinite(t.liquidity) && t.liquidity >= minLiq)) retu
       item.append("🪙 " + (t.name || t.tokenAddress.slice(0, 8)));
       item.append(" • " + (t.symbol || "New Token"));
       item.appendChild(link);
+      item.appendChild(document.createElement("br"));
+      item.appendChild(createTokenResearchButton(t.tokenAddress));
 const pairCreated = Number(t.pairCreatedAt);
 const age = Date.now() - pairCreated;
 
@@ -1108,6 +1122,8 @@ link.textContent = "🆕 " +
   t.tokenAddress.slice(0, 8) + "...";
 link.style.color = "#39bfff";
 item.appendChild(link);
+item.appendChild(document.createElement("br"));
+item.appendChild(createTokenResearchButton(t.tokenAddress));
     const market = tokenMarketData[t.tokenAddress];
  
 const createdAt = Number(market?.pairCreatedAt);
