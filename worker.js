@@ -1,3 +1,4 @@
+import { captureHolderSnapshot } from "./holder-snapshots.mjs";
 import { handleBoostDevnet, handleBoostMainnet } from "./boost-devnet.mjs";
 import { handleBoostPaymentPreview } from "./boost-payment-preview.mjs";
 
@@ -20,7 +21,12 @@ async function readOptionalHolderRpc(url, method, params, id) {
 }
 
 
-export default {
+const worker = {
+  async scheduled(controller, env) {
+    if (!env.HOLDER_HISTORY_DB) return;
+    await captureHolderSnapshot(controller, env.HOLDER_HISTORY_DB, request => worker.fetch(request, env));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
 
@@ -353,3 +359,5 @@ return Response.json({
     });
   }
 };
+
+export default worker;
