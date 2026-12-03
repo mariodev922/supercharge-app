@@ -31,3 +31,38 @@ export async function captureHolderSnapshot(controller, db, fetchHolders) {
      ON CONFLICT (mint, day) DO NOTHING`
   ).bind(mint, day, new Date().toISOString(), totalSupply.amount, JSON.stringify(accounts)).run();
 }
+
+export async function readHolderHistory(request, db) {
+  if (request.method !== "GET") {
+    return Response.json({ error: "Use GET for holder history." }, {
+      status: 405, headers: { Allow: "GET" }
+    });
+  }
+
+  if (!db) {
+    return Response.json({ error: "Holder history is unavailable." }, { status: 503 });
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const { results } = await db.prepare(
+      `SELECT day, captured_at, supply_raw, accounts_json
+       FROM holder_snapshots
+       WHERE mint = ? AND day BETWEEN date(?, '-6 days') AND ?
+       ORDER BY day`
+    ).bind(mint, today, today).all();
+
+    const snapshots = results.map(row => ({
+      day: row.day,
+      capturedAt: row.captured_at,
+      supplyRaw: row.supply_raw,
+      accounts: JSON.parse(row.accounts_json)
+    }));
+    return Response.json({ mint, snapshots }, {
+      headers: { "Cache-Control": "public, max-age=60" }
+    });
+  } catch (error) {
+    console.error("Holder history lookup failed:", error);
+    return Response.json({ error: "Unable to load holder history." }, { status: 502 });
+  }
+}
