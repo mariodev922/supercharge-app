@@ -443,9 +443,11 @@ const chainNames = {
 
 const blockchain =
   chainNames[pair.chainId] || pair.chainId || "Unknown";
-    const money = n =>
-      n == null ? "N/A" :
-      Number(n).toLocaleString("en-US", {maximumFractionDigits: 10})
+    const money = value => {
+      const amount = Number(value);
+      if (value == null || value === "" || !Number.isFinite(amount)) return "Not available";
+      return "$" + amount.toLocaleString("en-US", { maximumFractionDigits: 10 });
+    };
 
     result.style.whiteSpace = "pre-line";
     result.style.color = "white";
@@ -461,10 +463,10 @@ const change = pair.priceChange?.h24 == null
       "Token: " + (pair.baseToken?.name || "Unknown") + "\n" +
 "Blockchain: " + blockchain + "\n" +
       "Symbol: " + (pair.baseToken?.symbol || "Unknown") + "\n" +
- "Price: $" + money(pair.priceUsd) + "\n" + "Liquidity: $" + money(pair.liquidity?.usd) + "\n" +
-    "24h Volume: $" + money(pair.volume?.h24) + "\n" +
+ "Price: " + money(pair.priceUsd) + "\n" + "Liquidity: " + money(pair.liquidity?.usd) + "\n" +
+    "24h Volume: " + money(pair.volume?.h24) + "\n" +
       "24h Change: " + (pair.priceChange?.h24 == null ? "N/A" : pair.priceChange.h24 + "%") + "\n" +
-    "Market Cap: $" + money(pair.marketCap);
+    "Market Cap: " + money(pair.marketCap);
  result.textContent += "\n\n" + selectedPoolInfo;   
    const riskResult = document.getElementById("riskResult");
 const liquidity = Number(pair.liquidity?.usd || 0);
