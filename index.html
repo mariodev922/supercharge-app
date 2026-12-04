@@ -136,7 +136,7 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
 </section>
     <div class="discover-sponsored card">
       <div class="sponsored-heading">
-        <h2>Sponsored listings</h2>
+        <h2>BOOST listings</h2>
         <a href="#boost" class="section-link" data-open-section="boost">Promote a token</a>
       </div>
       <section id="boostSponsoredPreview" hidden>
@@ -1252,11 +1252,32 @@ const pepeSpotlight = {
   source: "Ethereum",
   name: "Pepe",
   symbol: "PEPE",
+  badge: "Free spotlight",
   endsAt: 1796399370
 };
 
+const featuredBoostListings = [
+  { name: "Pois", symbol: "Pois", tokenMint: "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump" },
+  { name: "Claudia", symbol: "CLAUDIA", tokenMint: "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM" },
+  { name: "ni hao cat", symbol: "MIHAO", tokenMint: "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump" }
+].map(token => ({
+  ...token,
+  chain: "solana",
+  source: "Solana",
+  badge: "Featured",
+  endsAt: Date.parse("2026-12-05T23:59:00Z") / 1000
+}));
+
 function getBoostDisplayListings() {
-  return [pepeSpotlight, ...[...boostListingsByEndpoint.values()].flat()];
+  const sponsoredListings = [...boostListingsByEndpoint.values()].flat();
+  const sponsoredMints = new Set(sponsoredListings
+    .filter(listing => listing.endsAt * 1000 > Date.now())
+    .map(listing => listing.tokenMint));
+  return [
+    ...featuredBoostListings.filter(listing => !sponsoredMints.has(listing.tokenMint)),
+    pepeSpotlight,
+    ...sponsoredListings
+  ];
 }
 let boostSponsoredExpiry;
 
@@ -1310,7 +1331,7 @@ function createBoostListingRow(listing, openListings) {
   identity.append(name, network);
   const sponsored = document.createElement("span");
   sponsored.className = "boost-listing-tag";
-  sponsored.textContent = listing === pepeSpotlight ? "Free spotlight" : "Sponsored";
+  sponsored.textContent = listing.badge || "Sponsored";
   const chevron = document.createElement("span");
   chevron.className = "boost-listing-chevron";
   chevron.setAttribute("aria-hidden", "true");
@@ -1371,7 +1392,7 @@ function createBoostListingRow(listing, openListings) {
   address.className = "boost-listing-address boost-listing-muted";
   address.textContent = listing.tokenMint;
   details.append(end, address);
-  if (listing === pepeSpotlight) details.append(createTokenResearchButton(listing.tokenMint));
+  if (listing.badge) details.append(createTokenResearchButton(listing.tokenMint));
   disclosure.append(summary, details);
   item.append(disclosure);
   return item;
