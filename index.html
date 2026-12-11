@@ -576,7 +576,7 @@ if (chartChain) {
 }
     }
 if (pair.chainId === "solana") {
-  showTokenHolders();
+  showTokenHolders(pair);
 } else {
   const holderResults = document.getElementById("holderResults");
  const holderMint =
@@ -896,11 +896,12 @@ if (!isSolanaAddress && !isEvmAddress) {
     const data = await response.json();
     if (request !== riskScanRequest) return;
     
+const matchesToken = address => isSolanaAddress
+  ? address === token
+  : address?.toLowerCase() === token.toLowerCase();
+const matchesChain = chain => chain && (isSolanaAddress ? chain === "solana" : chain !== "solana");
 const matchingPairs = (data.pairs || []).filter(p =>
-  p.chainId &&
-  (p.baseToken?.address?.toLowerCase() === token.toLowerCase() ||
-   p.quoteToken?.address?.toLowerCase() === token.toLowerCase()) &&
-  (isSolanaAddress ? p.chainId === "solana" : p.chainId !== "solana")
+  matchesChain(p.chainId) && (matchesToken(p.baseToken?.address) || matchesToken(p.quoteToken?.address))
 );
 
 const eligiblePairs = matchingPairs.filter(p => {
@@ -911,8 +912,7 @@ const eligiblePairs = matchingPairs.filter(p => {
 });
 
 const pair =
-  selectedMarketPair?.baseToken?.address?.toLowerCase() ===
-  token.toLowerCase()
+  matchesChain(selectedMarketPair?.chainId) && matchesToken(selectedMarketPair.baseToken?.address)
     ? selectedMarketPair
     : (eligiblePairs.length
         ? eligiblePairs
@@ -1031,15 +1031,7 @@ function checkHolderConcentration(top10Percent) {
  
 async function getHolderConcentration(tokenAddress) {
   try {
-    const response = await fetch(
-      "/api/token-holders?mint=" + encodeURIComponent(tokenAddress)
-    );
-
-    if (!response.ok) {
-      throw new Error("Holder lookup failed");
-    }
-
-    const data = await response.json();
+    const data = await loadTokenHolders(tokenAddress);
     const holders = data.holders;
 
     if (!Array.isArray(holders) || !holders.length) {
@@ -1924,28 +1916,22 @@ selectedPair.superchargeMarketCap =
 return selectedPair;
 }
  
- async function loadTokenHolders(mint) {
-  const response = await fetch(
-    "/api/token-holders?mint=" + encodeURIComponent(mint)
-  );
+const activeHolderLookups = new Map();
 
-  if (!response.ok) {
-    throw new Error("Unable to load token holders");
-  }
+function loadTokenHolders(mint) {
+  if (activeHolderLookups.has(mint)) return activeHolderLookups.get(mint);
 
-  const data = await response.json();
-  return {
-  
-holders: data.holders || [],
-  holdersAvailable: data.holdersAvailable !== false,
-  sharedOwners: data.sharedOwners || [],  
-totalSupply: data.totalSupply || null,
-mintAuthority: data.mintAuthority,
-freezeAuthority: data.freezeAuthority,
-ownerLookupSuccessful: data.ownerLookupSuccessful
-};
-}   
-async function showTokenHolders() {
+  const request = fetch("/api/token-holders?mint=" + encodeURIComponent(mint))
+    .then(response => {
+      if (!response.ok) throw new Error("Unable to load token holders");
+      return response.json();
+    })
+    .finally(() => activeHolderLookups.delete(mint));
+  activeHolderLookups.set(mint, request);
+  return request;
+}
+
+async function showTokenHolders(selectedPair) {
   const mint = document.getElementById("holderMint").value.trim();
   const results = document.getElementById("holderResults");
 
@@ -1966,9 +1952,11 @@ if (/^0x[a-fA-F0-9]{40}$/.test(mint)) {
  const tokenData = await loadTokenHolders(mint);
  if (document.getElementById("holderMint").value.trim() !== mint) return;
  tokenReport.setAuthorities(mint, tokenData);
-const holders = tokenData.holders;
- const sharedOwners = tokenData.sharedOwners || [];   
-  const liquidityData = await loadTokenLiquidity(mint).catch(() => null);
+const holders = tokenData.holders || [];
+ const sharedOwners = tokenData.sharedOwners || [];
+  const liquidityData = selectedPair?.chainId === "solana" && selectedPair.baseToken?.address === mint
+    ? selectedPair
+    : await loadTokenLiquidity(mint).catch(() => null);
   if (document.getElementById("holderMint").value.trim() !== mint) return;
 const mintAuthority = tokenData.mintAuthority;
  const freezeAuthority = tokenData.freezeAuthority;
@@ -2106,11 +2094,11 @@ marketNote.style.fontSize = "12px";
 marketNote.style.color = "#94a3b8";
 results.appendChild(marketNote);
 
-if (!tokenData.holdersAvailable || holders.length === 0) {
+if (tokenData.holdersAvailable === false || holders.length === 0) {
   const holderStatus = document.createElement("p");
-  holderStatus.textContent = tokenData.holdersAvailable
-    ? "No token accounts found."
-    : "The largest token accounts are temporarily unavailable. Holder concentration and the Wallet Map need those accounts.";
+  holderStatus.textContent = tokenData.holdersAvailable === false
+    ? "The largest token accounts are temporarily unavailable. Holder concentration and the Wallet Map need those accounts."
+    : "No token accounts found.";
   results.appendChild(holderStatus);
   return;
 }

@@ -86,3 +86,32 @@ test("distinguishes a valid empty list, missing metadata and a total outage", as
   assert.equal((await requestHolders()).status, 502);
   assert.equal((await requestHolders({}, "invalid")).status, 400);
 });
+
+test("the page shares in-flight holder requests and lets later attempts retry", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { runInNewContext } = await import("node:vm");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const lookupScript = html.match(/const activeHolderLookups = new Map\(\);[\s\S]*?(?=async function showTokenHolders)/)[0];
+  const pending = [];
+  const lookup = runInNewContext(lookupScript + "loadTokenHolders", {
+    fetch: url => new Promise(resolve => pending.push({ url, resolve }))
+  });
+
+  const first = lookup(mint);
+  assert.equal(lookup(mint), first);
+  const otherMint = mint.toLowerCase();
+  const other = lookup(otherMint);
+  assert.equal(pending.length, 2);
+  assert.match(pending[0].url, new RegExp(mint + "$"));
+  assert.match(pending[1].url, new RegExp(otherMint + "$"));
+  pending[0].resolve(new Response(null, { status: 502 }));
+  pending[1].resolve(Response.json({ holdersAvailable: false }));
+  await assert.rejects(first, /Unable to load token holders/);
+  assert.equal((await other).holdersAvailable, false);
+
+  const retry = lookup(mint);
+  assert.notEqual(retry, first);
+  assert.equal(pending.length, 3);
+  pending[2].resolve(Response.json({ holdersAvailable: true }));
+  assert.equal((await retry).holdersAvailable, true);
+});
