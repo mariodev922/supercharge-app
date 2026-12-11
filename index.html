@@ -1937,6 +1937,7 @@ return selectedPair;
   return {
   
 holders: data.holders || [],
+  holdersAvailable: data.holdersAvailable !== false,
   sharedOwners: data.sharedOwners || [],  
 totalSupply: data.totalSupply || null,
 mintAuthority: data.mintAuthority,
@@ -1968,16 +1969,13 @@ if (/^0x[a-fA-F0-9]{40}$/.test(mint)) {
 const holders = tokenData.holders;
  const sharedOwners = tokenData.sharedOwners || [];   
   const liquidityData = await loadTokenLiquidity(mint).catch(() => null);
+  if (document.getElementById("holderMint").value.trim() !== mint) return;
 const mintAuthority = tokenData.mintAuthority;
  const freezeAuthority = tokenData.freezeAuthority;
 const totalSupply = Number(tokenData.totalSupply?.uiAmountString);
 const hasSupply = Number.isFinite(totalSupply) && totalSupply > 0;
     results.replaceChildren();
 
-    if (holders.length === 0) {
-      results.textContent = "No token accounts found.";
-      return;
-    }
 const overviewHeading = document.createElement("h3");
 overviewHeading.textContent = "🛡️ Token Safety & Market Overview";
 overviewHeading.style.color = "#38bdf8";
@@ -2107,6 +2105,16 @@ marketNote.textContent = "What do these figures mean? Market cap estimates the v
 marketNote.style.fontSize = "12px";
 marketNote.style.color = "#94a3b8";
 results.appendChild(marketNote);
+
+if (!tokenData.holdersAvailable || holders.length === 0) {
+  const holderStatus = document.createElement("p");
+  holderStatus.textContent = tokenData.holdersAvailable
+    ? "No token accounts found."
+    : "The largest token accounts are temporarily unavailable. Holder concentration and the Wallet Map need those accounts.";
+  results.appendChild(holderStatus);
+  return;
+}
+
   const holderHeading = document.createElement("h3");
 holderHeading.textContent = "📊 Holder Distribution & Concentration";
 holderHeading.style.color = "#38bdf8";
@@ -2637,8 +2645,10 @@ link.style.marginBottom = "16px";
 link.style.color = "#38bdf8";
 results.appendChild(link);
     });
-  } catch (error) {console.error("Holder analysis error:", error);
-results.textContent = "Holder analysis error: " + (error?.message || String(error));
+  } catch (error) {
+    if (document.getElementById("holderMint").value.trim() !== mint) return;
+    console.error("Holder analysis error:", error);
+    results.textContent = "Holder analysis is temporarily unavailable. Try again shortly.";
   }
 }
 

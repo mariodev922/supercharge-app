@@ -2,7 +2,18 @@ import { captureHolderSnapshot, readHolderHistory } from "./holder-snapshots.mjs
 import { handleBoostDevnet, handleBoostMainnet } from "./boost-devnet.mjs";
 import { handleBoostPaymentPreview } from "./boost-payment-preview.mjs";
 
-async function readOptionalHolderRpc(url, method, params, id) {
+function formatHolderAuthority(value) {
+  return value === null || typeof value === "string" ? value : "unknown";
+}
+
+function hasRankedAccounts(value) {
+  return Array.isArray(value) && value.every(account =>
+    typeof account?.address === "string" && typeof account.amount === "string"
+  );
+}
+
+async function readHolderRpc(url, method, params, id) {
+  if (!url) return null;
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -15,7 +26,7 @@ async function readOptionalHolderRpc(url, method, params, id) {
       if (!data.error) return data.result ?? null;
     }
   } catch {
-    // Optional metadata can be unavailable while the holder list is usable.
+    // One failed RPC call need not hide the fields returned by the others.
   }
   return null;
 }
@@ -91,142 +102,76 @@ if (
 
     if (url.pathname === "/api/token-holders") {
       const mint = url.searchParams.get("mint");
-
       if (!mint || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) {
-        return Response.json(
-          { error: "Enter a valid Solana token mint address." },
-          { status: 400 }
-        );
+        return Response.json({ error: "Enter a valid Solana token mint address." }, { status: 400 });
       }
 
-      try {
-        const response = await fetch(env.HELIUS_RPC_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            method: "getTokenLargestAccounts",
-            params: [mint]
-          }),
-          signal: AbortSignal.timeout(8000)
-        });
+      const rpcUrl = env.HELIUS_RPC_URL;
+      const readLargestAccounts = async () => {
+        const primary = await readHolderRpc(rpcUrl, "getTokenLargestAccounts", [mint], 1);
+        if (hasRankedAccounts(primary?.value)) return primary.value;
+        const fallback = env.SOLANA_HOLDER_RPC_URL;
+        if (!fallback || fallback === rpcUrl) return null;
+        const secondary = await readHolderRpc(fallback, "getTokenLargestAccounts", [mint], 1);
+        return hasRankedAccounts(secondary?.value) ? secondary.value : null;
+      };
+      const [tokenAccounts, supply, mintInfo] = await Promise.all([
+        readLargestAccounts(),
+        readHolderRpc(rpcUrl, "getTokenSupply", [mint], 2),
+        readHolderRpc(rpcUrl, "getAccountInfo", [mint, { encoding: "jsonParsed" }], 3)
+      ]);
+      const parsedMint = mintInfo?.value?.data?.parsed;
+      const mintData = parsedMint?.type === "mint" ? parsedMint.info : null;
+      if (tokenAccounts === null && !supply?.value && !mintData) {
+        return Response.json({ error: "Unable to retrieve token holders." }, { status: 502 });
+      }
 
-        const data = await response.json();
-        if (!response.ok || data.error) {
-          return Response.json(
-            { error: "Unable to retrieve token holders." },
-            { status: 502 }
-          );
+      const accounts = tokenAccounts ?? [];
+      const owners = accounts.length
+        ? await readHolderRpc(rpcUrl, "getMultipleAccounts", [
+          accounts.map(account => account.address), { encoding: "jsonParsed" }
+        ], 4)
+        : null;
+      const accountOwners = Array.isArray(owners?.value) ? owners.value : [];
+      const ownerBalances = new Map();
+      const totalSupplyRaw = Number(supply?.value?.amount ?? mintData?.supply);
+      const holders = accounts.map((holder, index) => {
+        const ownerAddress = accountOwners[index]?.data?.parsed?.info?.owner ?? null;
+        if (ownerAddress) {
+          const entry = ownerBalances.get(ownerAddress) ?? { count: 0, balance: 0 };
+          const balance = Number(holder.amount);
+          entry.count++;
+          if (Number.isFinite(balance)) entry.balance += balance;
+          ownerBalances.set(ownerAddress, entry);
         }
+        const labelledExchange = ownerAddress === "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
+        return {
+          ...holder,
+          ownerAddress,
+          accountType: labelledExchange ? "exchange" : "unclassified",
+          accountTypeVerified: false,
+          accountLabelSource: labelledExchange ? "Solscan (externally labelled)" : null,
+          accountLabel: labelledExchange ? "Binance 3" : null
+        };
+      });
+      const sharedOwners = Array.from(ownerBalances, ([owner, { count, balance }]) => ({
+        owner,
+        tokenAccountCount: count,
+        combinedBalance: balance,
+        supplyPercentage: totalSupplyRaw > 0 ? balance / totalSupplyRaw * 100 : null
+      })).filter(group => group.tokenAccountCount > 1);
 
-        const rpcUrl = env.HELIUS_RPC_URL;
-        const supply = await readOptionalHolderRpc(rpcUrl, "getTokenSupply", [mint], 2);
-        const mintInfo = await readOptionalHolderRpc(rpcUrl, "getAccountInfo", [
-          mint,
-          { encoding: "jsonParsed" }
-        ], 3);
-        const mintAccount = mintInfo?.value;
-const parsedMint = mintAccount?.data?.parsed;
-
-const mintAuthority =
-  parsedMint?.type === "mint" &&
-  (parsedMint.info?.mintAuthority === null ||
-   typeof parsedMint.info?.mintAuthority === "string")
-    ? parsedMint.info.mintAuthority
-    : undefined;
-
-
-const freezeAuthority =
-  parsedMint?.type === "mint" &&
-  (parsedMint.info?.freezeAuthority === null ||
-    typeof parsedMint.info?.freezeAuthority === "string")
-    ? parsedMint.info.freezeAuthority
-    : "unknown";
-const totalSupplyRaw =
-  parsedMint?.info?.supply ?? null;
-  const tokenAccounts = data.result?.value ?? [];
-
-const owners = tokenAccounts.length
-  ? await readOptionalHolderRpc(rpcUrl, "getMultipleAccounts", [
-      tokenAccounts.map(account => account.address),
-      { encoding: "jsonParsed" }
-    ], 4)
-  : { value: [] };
-const ownerLookupSuccessful = Array.isArray(owners?.value);
-const accountOwners = ownerLookupSuccessful ? owners.value : [];
-const ownerCounts = {};
-
-const ownerBalances = {};
-
-accountOwners.forEach((account, index) => {
-  const owner = account?.data?.parsed?.info?.owner;
-  if (owner) {
-    ownerCounts[owner] = (ownerCounts[owner] || 0) + 1;
-
-const balance =
-  Number(tokenAccounts[index]?.amount ?? 0);
-if (Number.isFinite(balance)) {
-  ownerBalances[owner] = (ownerBalances[owner] || 0) + balance;
-}
- 
-  }
-});
-
-const sharedOwners = Object.entries(ownerCounts)
-  .filter(([owner, count]) => count > 1)
-  .map(([owner, count]) => ({
-    owner,
-    
-tokenAccountCount: count,
-combinedBalance: ownerBalances[owner] || 0,
-supplyPercentage:
-  totalSupplyRaw !== null && Number(totalSupplyRaw) > 0
-    ? ((ownerBalances[owner] || 0) /
-        Number(totalSupplyRaw)) * 100
-    : null
-
-  }));
-        
-        return Response.json({
-          mint,
- sharedOwners,  
- ownerLookupSuccessful,         
-mintAuthority: mintAuthority === undefined ? "unknown" : mintAuthority,
-
- freezeAuthority: freezeAuthority,         
-holders: tokenAccounts.map((holder, index) => ({
- 
-  
-...holder,
-ownerAddress: accountOwners[index]?.data?.parsed?.info?.owner ?? null,
-accountType:
-  accountOwners[index]?.data?.parsed?.info?.owner ===
-  "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
-    ? "exchange"
-    : "unclassified",
-accountTypeVerified: false,
- accountLabelSource:
-  accountOwners[index]?.data?.parsed?.info?.owner ===
-  "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
-    ? "Solscan (externally labelled)"
-   : null,
-accountLabel:
-  accountOwners[index]?.data?.parsed?.info?.owner ===
-  "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
-    ? "Binance 3"
-    : null
-  
-})),
-
-          totalSupply: supply?.value ?? null
-        });
-      } catch (error) {
-        return Response.json(
-          { error: "Token holder lookup failed." },
-          { status: 502 }
-        );
-      }
+      return Response.json({
+        mint,
+        holders,
+        holdersAvailable: tokenAccounts !== null,
+        sharedOwners,
+        ownerLookupSuccessful: tokenAccounts !== null && accountOwners.length === accounts.length &&
+          holders.every(holder => holder.ownerAddress),
+        mintAuthority: formatHolderAuthority(mintData?.mintAuthority),
+        freezeAuthority: formatHolderAuthority(mintData?.freezeAuthority),
+        totalSupply: supply?.value ?? null
+      });
     }
 
 
