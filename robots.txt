@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api/
+Disallow: /holder-test
+
+Sitemap: https://www.superchargecrypto.com/sitemap.xml

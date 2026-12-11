@@ -139,6 +139,7 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
       const listeners = new Map();
       elements.set(id, {
         hidden: true, style: {}, children: [],
+        querySelectorAll() { return []; },
         replaceChildren(...children) { this.children = children; },
         addEventListener(type, listener) { listeners.set(type, listener); },
         dispatch(type) { return listeners.get(type)({ preventDefault() {} }); }
@@ -154,11 +155,17 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
     document: {
       getElementById,
       createElement() {
-        return { children: [], append(...children) { this.children.push(...children); } };
+        return {
+          children: [], dataset: {},
+          append(...children) { this.children.push(...children); },
+          setAttribute() {},
+          addEventListener() {}
+        };
       }
     },
     setTimeout(callback, milliseconds) { return setTimeout(callback, milliseconds).unref(); },
     clearTimeout,
+    createTokenResearchButton() { return {}; },
     fetch(path, options = {}) {
       if (options.body) calls.push(JSON.parse(options.body));
       const url = new URL(path, endpoint);
@@ -196,8 +203,9 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   assert.equal(order.listing_duration_seconds, 86400);
   assert(order.verified_at > 0);
   const sponsored = getElementById("boostSponsoredListings");
-  assert.equal(sponsored.children.length, 1);
-  assert.equal(sponsored.children[0].children[0].textContent, recipient);
+  const matchingListings = () => sponsored.children.filter(item =>
+    item.children[0].dataset.listing.endsWith(":" + recipient));
+  assert.equal(matchingListings().length, 1);
   assert.equal(calls.filter(call => call.action === "create").length, 1);
   assert(calls.slice(1).every(call => call.reference === firstReference));
 
@@ -209,7 +217,7 @@ test("BOOST preview form creates and verifies test orders through the Worker", a
   assert.equal(calls.filter(call => call.action === "create").length, 2);
   assert.notEqual(calls.at(-1).reference, firstReference);
 
-  assert.equal(sponsored.children.length, 1, "Repeated promotions show one listing per token");
+  assert.equal(matchingListings().length, 1, "Repeated promotions show one listing per token");
   await db.prepare("UPDATE boost_payment_orders SET verified_at = unixepoch() - 86400").bind().run();
   const publicPreview = await worker.fetch(new Request(endpoint), env);
   assert.deepEqual(await publicPreview.json(), { enabled: true, listings: [] });

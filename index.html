@@ -4,7 +4,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SUPERCHARGE | Crypto Research</title>
+<title>SUPERCHARGE Crypto | Solana Token Research &amp; Market Charts</title>
+<meta name="description" content="Research Solana and multi-chain crypto tokens with market charts, pool liquidity, risk indicators and Solana holder analysis. Explore free with SUPERCHARGE Crypto.">
+<link rel="canonical" href="https://www.superchargecrypto.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SUPERCHARGE Crypto">
+<meta property="og:title" content="SUPERCHARGE Crypto | Token Research">
+<meta property="og:description" content="Research Solana and multi-chain crypto tokens with market charts, pool liquidity, risk indicators and Solana holder analysis. Explore free with SUPERCHARGE Crypto.">
+<meta property="og:url" content="https://www.superchargecrypto.com/">
+<meta property="og:image" content="https://www.superchargecrypto.com/supercharge-social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SUPERCHARGE Crypto and the blue cyborg mascot">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"SUPERCHARGE Crypto","url":"https://www.superchargecrypto.com/"}</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#071327;color:white;font-family:Arial,sans-serif}
@@ -112,6 +125,19 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
   .search-shortcuts a{font-size:13px}
   #chartSection,#riskScanner,#holderAnalysis,#walletMap{scroll-margin-top:calc(66px + env(safe-area-inset-top))}
 }
+#token-report{margin-top:16px;text-align:left;background:linear-gradient(145deg,#102747,#163452);border:1px solid #40657d}
+#token-report h2{margin:0 0 6px;color:#f4ffff}
+#token-report p{margin:8px 0;color:#bfd8eb;line-height:1.45}
+#token-report-address{display:block;overflow-wrap:anywhere;color:#d5f3f0;font-size:13px}
+#token-report-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+#token-report-metrics div{padding:9px;background:#0d223b;border-radius:8px}
+#token-report-metrics dt{font-size:13px;color:#b6d0e4}
+#token-report-metrics dd{margin:4px 0 0;color:#fff;font-weight:700;overflow-wrap:anywhere}
+#token-report #token-report-warnings{color:#ffd492}
+.report-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:12px}
+.report-actions button{margin:0;padding:8px;min-height:44px}
+#token-report [hidden]{display:none!important}
+footer a{color:#8ce6ff}
 </style>
 </head>
 <body>
@@ -130,8 +156,9 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
 <main>
   <div data-section="discover">
     <section class="hero discover-intro">
-  <h1>Discover tokens</h1>
-  <p>Explore newly listed Solana tokens and research markets across chains.</p>
+  <h1>Crypto token research and market charts</h1>
+  <p>Discover newly listed Solana tokens, compare liquidity and trading volume across chains, and inspect Solana token holders before drawing conclusions.</p>
+  <p><a href="/solana-token-research">How to research a Solana token</a></p>
   <a href="#search" class="section-link" data-open-section="search">Search a token</a>
 </section>
     <div class="discover-sponsored card">
@@ -185,6 +212,23 @@ footer{text-align:center;padding:30px;color:#8da9c9;font-size:12px}
 <button onclick="searchToken()" style="width:100%; margin-top:12px;">Search Token</button>
 <button type="button" class="secondary-action" onclick="saveToken()">Save Token</button>
 <div id="result"></div>
+<section id="token-report" class="card" aria-labelledby="token-report-heading" hidden>
+  <h2 id="token-report-heading">Share Token Report</h2>
+  <strong id="token-report-title"></strong>
+  <p id="token-report-context"></p>
+  <code id="token-report-address"></code>
+  <dl id="token-report-metrics"></dl>
+  <p id="token-report-warnings"></p>
+  <p id="token-report-authorities"></p>
+  <small>Market snapshot from DexScreener. The link refreshes the token’s market data when opened. Research only. These checks do not establish token safety.</small>
+  <div class="report-actions">
+    <button type="button" id="token-report-share" data-report-action="share">Share</button>
+    <button type="button" data-report-action="link">Copy link</button>
+    <button type="button" data-report-action="copy">Copy report</button>
+    <button type="button" data-report-action="png">Download PNG</button>
+  </div>
+  <p id="token-report-status" aria-live="polite"></p>
+</section>
 </section>
     <nav class="search-shortcuts" aria-label="Token research tools">
       <a class="section-link" href="#chartSection">Chart</a>
@@ -318,7 +362,8 @@ showTokenHolders();
 </section></div>
 </main>
 
-<footer>SUPERCHARGE • Independent crypto research • Not financial advice</footer>
+<footer>SUPERCHARGE • Independent crypto research • Not financial advice • <a href="/solana-token-research">Solana research guide</a></footer>
+<script src="/token-report.js"></script>
 <script>
 const sectionPanels = [...document.querySelectorAll("[data-section]")];
 const sectionNavLinks = [...document.querySelectorAll(".section-nav a")];
@@ -356,8 +401,12 @@ window.addEventListener("hashchange", showSectionFromUrl);
 window.addEventListener("popstate", showSectionFromUrl);
 showSectionFromUrl();
 
-let selectedMarketPair = null;  
-async function searchToken() {
+let selectedMarketPair = null;
+let marketSearchId = 0;
+async function searchToken(chain = "") {
+  const searchId = ++marketSearchId;
+  selectedMarketPair = null;
+  tokenReport.reset();
   showAppSection("search");
   const token = document.getElementById("token").value.trim();
   const result = document.getElementById("result");
@@ -382,12 +431,13 @@ if (holderInput) {
     if (!response.ok) throw new Error("Request failed");
 
     const data = await response.json();
-   
-    const pairs = (data.pairs || []).filter(
-  p =>
-    p.baseToken?.address?.toLowerCase() ===
-    token.toLowerCase()
-);
+    if (searchId !== marketSearchId) return;
+    const isEvm = /^0x[a-fA-F0-9]{40}$/.test(token);
+    const pairs = (data.pairs || []).filter(p => {
+      const address = p.baseToken?.address;
+      return (!chain || p.chainId === chain) &&
+        (isEvm ? address?.toLowerCase() === token.toLowerCase() : address === token);
+    });
 
     if (!pairs.length) {
       result.textContent = "No trading pairs found for this token.";
@@ -443,6 +493,7 @@ const chainNames = {
 
 const blockchain =
   chainNames[pair.chainId] || pair.chainId || "Unknown";
+    tokenReport.select(pair, blockchain);
     const money = value => {
       const amount = Number(value);
       if (value == null || value === "" || !Number.isFinite(amount)) return "Not available";
@@ -539,10 +590,17 @@ if (holderMint) {
   }
 }
   } catch (error) {
-    result.textContent =
-      "Could not load market data. Try again.";
+    if (searchId !== marketSearchId) return;
+    tokenReport.reset();
+    result.textContent = "Could not load market data. Try again.";
   }
 }
+document.addEventListener("DOMContentLoaded", () => {
+  const shared = tokenReport.readLink(location.href);
+  if (!shared) return;
+  document.getElementById("token").value = shared.address;
+  searchToken(shared.chain);
+});
 function saveToken() {
   const token = document.getElementById("token").value.trim();
   if (!token) {
@@ -1904,6 +1962,8 @@ if (/^0x[a-fA-F0-9]{40}$/.test(mint)) {
 
   try {
  const tokenData = await loadTokenHolders(mint);
+ if (document.getElementById("holderMint").value.trim() !== mint) return;
+ tokenReport.setAuthorities(mint, tokenData);
 const holders = tokenData.holders;
  const sharedOwners = tokenData.sharedOwners || [];   
   const liquidityData = await loadTokenLiquidity(mint).catch(() => null);
