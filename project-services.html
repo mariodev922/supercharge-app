@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solana token advertising &amp; transparency reports | SUPERCHARGE</title>
+<meta name="description" content="Compare sponsored Solana token listings, multi-day advertising and independent holder concentration reports. Request a quote with your project’s public X account.">
+<link rel="canonical" href="https://www.superchargecrypto.com/project-services">
+<style>
+*{box-sizing:border-box}body{background:#061325;color:#ecf4ff;font:16px/1.55 system-ui;margin:0}main{max-width:960px;margin:auto;padding:28px 5% 60px}a{color:#78dfff}h1{font-size:clamp(32px,5vw,52px);line-height:1.08;letter-spacing:-.04em}h2{font-size:21px;margin:0}p{color:#bcd0e4}section,form{padding:22px;border-radius:18px;border:1px solid #274968;background:#0c213a}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin:26px 0}strong{display:block;color:#75dfcb;margin:12px 0}input,select,button,.action{font:inherit;display:block;max-width:100%;border:1px solid #4b698a;background:#061325;color:white;padding:12px;border-radius:10px;margin:6px 0 16px;width:100%}button,.action{cursor:pointer;background:#63dcff;color:#062038;font-weight:700;width:fit-content;text-decoration:none}button:disabled{opacity:.6}small{color:#acc4d9}
+</style></head><body><main>
+<a href="/">← SUPERCHARGE Crypto</a>
+<h1>Get your Solana project in front of researchers</h1>
+<p>Choose a sponsored placement or commission a written review of your token’s public data. Sponsorship never changes the findings. Views, clicks and trading outcomes are not guaranteed.</p>
+<article>
+<section><h2>BOOST</h2><strong id="price">See current checkout price</strong><p>Your token appears in Discover with a Sponsored label after payment verification. Use Phantom with Solana USDC and SOL for fees.</p><a class="action" href="/#boost">Preview listing</a></section>
+<section><h2>Campaign</h2><strong>3 days · Request a quote</strong><p>Plan a longer sponsored placement around a launch or update. We’ll agree dates, availability and price before payment.</p><a href="#request" data-choice="campaign">Ask about dates</a></section>
+<section><h2>Transparency report</h2><strong>19.99 USDC · One mint</strong><p>A dated written snapshot of top token accounts, concentration, liquidity and data gaps, with source links. Accounts may share owners. This is neither a security audit nor an endorsement.</p><a href="#request" data-choice="report">Request a report</a></section>
+</article>
+<form id="request"><h2>Advertising and report enquiries</h2>
+<p>Use a public project account that accepts messages. We’ll confirm scope, timing and payment instructions on X. Submitting is free.</p>
+<label>Interested in<select name="service"><option value="advertising">Advertising enquiry</option><option value="campaign">Three-day campaign</option><option value="report">Transparency report</option></select></label>
+<label>Solana token mint<input name="mint" required pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" maxlength="44" autocapitalize="off" spellcheck="false"></label>
+<label>Project X handle<input name="handle" placeholder="@project" required maxlength="16" pattern="@?[A-Za-z0-9_]{1,15}" autocapitalize="off"></label>
+<small>We store the service, public mint, handle and date to respond to your enquiry. Never share private keys or recovery phrases.</small>
+<button>Send enquiry</button><output role="status"></output></form>
+<p><a href="/solana-token-research">How to read Solana holder data</a></p>
+<script>
+const form=document.querySelector("form");
+for(const link of document.querySelectorAll("[data-choice]")) link.onclick=()=>form.elements.service.value=link.dataset.choice;
+fetch("/api/boost-mainnet").then(r=>r.json()).then(data=>{
+ if(data.enabled && data.network==="mainnet" && data.amount==="9990000" && data.durationSeconds===86400)
+ document.querySelector("#price").textContent="Intro offer · 9.99 USDC / 24 hours";
+}).catch(()=>{});
+form.onsubmit=async event=>{
+ event.preventDefault();
+ const button=form.querySelector("button"),status=form.querySelector("output");
+ button.disabled=true;
+ status.textContent="Sending…";
+ const body=Object.fromEntries(new FormData(form));
+ body.handle=body.handle.replace(/^@/,"");
+ try{
+  const response=await fetch("/api/project-enquiry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!response.ok || !(await response.json()).received) throw Error();
+  status.textContent="Enquiry received. Check your project’s X inbox for a follow-up.";
+  form.reset();
+ }catch{status.textContent="Could not confirm receipt. Please try again."}
+ finally{button.disabled=false}
+};
+</script></main></body></html>

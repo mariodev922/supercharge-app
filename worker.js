@@ -41,6 +41,31 @@ const worker = {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/project-enquiry") {
+      const db = env.BOOST_PRODUCTION_DB;
+      if (!db) return new Response(null, {status:503});
+      if (request.method !== "POST") return new Response(null, {status:405});
+      if (request.headers.get("origin") !== url.origin ||
+          !request.headers.get("content-type")?.startsWith("application/json")) {
+        return new Response(null, {status:403});
+      }
+      const length = Number(request.headers.get("content-length"));
+      if (!length || length > 2048) return new Response(null, {status:413});
+      const data = await request.json().catch(() => null);
+      if (!["report","advertising","campaign"].includes(data?.service) ||
+          typeof data.mint !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(data.mint) ||
+          typeof data.handle !== "string" || !/^[A-Za-z0-9_]{1,15}$/.test(data.handle)) {
+        return new Response(null, {status:400});
+      }
+      await db.prepare(`CREATE TABLE IF NOT EXISTS project_enquiries (
+        service TEXT, mint TEXT, handle TEXT, day TEXT DEFAULT CURRENT_DATE,
+        status TEXT DEFAULT 'New', UNIQUE(service,mint,handle,day)
+      )`).run();
+      await db.prepare("INSERT OR IGNORE INTO project_enquiries(service,mint,handle) VALUES(?,?,?)")
+        .bind(data.service,data.mint,data.handle.toLowerCase()).run();
+      return Response.json({received:true});
+    }
+
     if (url.pathname === "/api/holder-history") {
       return readHolderHistory(request, env.HOLDER_HISTORY_DB);
     }
