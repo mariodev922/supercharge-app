@@ -166,6 +166,7 @@ footer a{color:#8ce6ff}
       <div class="sponsored-heading">
         <h2>BOOST listings</h2>
         <a href="#boost" class="section-link" data-open-section="boost">Promote a token</a>
+        <a href="/project-services" class="section-link">Reports &amp; advertising</a>
       </div>
       <section id="boostSponsoredPreview" hidden>
     <p id="boostSponsoredEmpty">No active listings.</p>
@@ -308,7 +309,10 @@ showTokenHolders();
 </div></div>
   <div data-section="boost" hidden><section id="supercharge-boost" style="background:#102747;color:white;padding:24px;border:1px solid #245780;border-radius:16px;">
   <h2 style="color:#39bfff;">BOOST</h2>
-  <p>Give your Solana token more visibility.</p>
+  <p id="offerPrice" style="font-size:1.3rem;font-weight:700">Checking the current listing price…</p>
+  <p>Get a labelled placement in Discover. Check your token, review the amount in Phantom and approve once. Pay in Solana USDC and keep SOL for network fees.</p>
+  <p>Placement includes no guaranteed views, clicks or trading results. Sponsorship has no effect on research findings.</p>
+  <a href="/project-services" style="color:#77ddff">Compare campaigns, advertising and paid transparency reports →</a>
   <p style="color:#a8bed4;">Listings are labelled Sponsored and appear after payment is verified.</p>
 <div style="margin-top:20px;">
   <label for="boostToken">Solana Token Address</label>
@@ -363,7 +367,7 @@ showTokenHolders();
 </section></div>
 </main>
 
-<footer>SUPERCHARGE • Independent crypto research • Not financial advice • <a href="/solana-token-research">Solana research guide</a></footer>
+<footer>SUPERCHARGE • Independent crypto research • Not financial advice • <a href="/solana-token-research">Solana research guide</a> • <a href="/project-services">Advertise or request a token report</a></footer>
 <script src="/token-report.js"></script>
 <script>
 const sectionPanels = [...document.querySelectorAll("[data-section]")];
@@ -1527,6 +1531,8 @@ async function refreshBoostSponsoredPreview() {
         const units = amount.padStart(7, "0");
         const fraction = units.slice(-6).replace(/0+$/, "");
         const price = units.slice(0, -6) + (fraction ? "." + fraction : "");
+        document.getElementById("offerPrice").textContent =
+          (price === "9.99" ? "Intro offer · " : "") + price + " USDC / " + durationSeconds / 3600 + " hours";
         document.getElementById("boostMainnetTerms").textContent =
           price + " USDC on Solana Mainnet for " + (durationSeconds / 3600) + " hours";
       }
@@ -1535,7 +1541,11 @@ async function refreshBoostSponsoredPreview() {
     }
     renderBoostSponsoredListings(getBoostDisplayListings());
   }));
-  if (refresh === boostSponsoredRefresh) void refreshBoostListingMarkets(refresh);
+  if (refresh !== boostSponsoredRefresh) return;
+  if (!boostMainnetTerms) {
+    document.getElementById("offerPrice").textContent = "Checkout unavailable. Try again later.";
+  }
+  void refreshBoostListingMarkets(refresh);
 }
 
 void refreshBoostSponsoredPreview();

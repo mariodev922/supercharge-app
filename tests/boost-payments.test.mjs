@@ -350,19 +350,36 @@ test("Mainnet checkout requires an explicit price and uses the production databa
   assert.equal((await request(create)).status, 404);
   env.BOOST_MAINNET = "enabled";
   assert.equal((await request(create)).status, 404);
-  env.BOOST_MAINNET_AMOUNT_MICRO_USDC = "1000000";
+  env.BOOST_MAINNET_AMOUNT_MICRO_USDC = "9990000";
+  result.meta.postTokenBalances[0].uiTokenAmount.amount = "11990000";
+  const terms = await (await request()).json();
+  assert.equal(terms.amount, "9990000");
+  assert.equal(terms.durationSeconds, 86400);
   const recipientAccount = {
     owner: result.meta.preTokenBalances[0].programId,
     data: { parsed: { info: {
       owner, mint: result.meta.preTokenBalances[0].mint, state: "initialized", tokenAmount: { decimals: 6 }
     } } }
   };
+  const payer = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+  let funds = "9989999";
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(url, "https://api.mainnet-beta.solana.com");
     const { method, params } = JSON.parse(options.body);
     if (method === "getAccountInfo") {
       assert.equal(params[0], recipient);
       return Response.json({ result: { value: recipientAccount } });
+    }
+    if (method === "getLatestBlockhash") return Response.json({result:{value:{blockhash:owner}}});
+    if (method === "getTokenAccountsByOwner") {
+      const mint = recipientAccount.data.parsed.info.mint;
+      assert.deepEqual(params.slice(0,2), [payer,{mint}]);
+      return Response.json({result:{value:[{
+        pubkey:"CWj4NrpMQFTbUhdTmJ8nLYNtzwUP4MKWcaeZBC7F8YfL",
+        account:{owner:recipientAccount.owner,data:{parsed:{info:{
+          owner:payer, mint, state:"initialized", tokenAmount:{amount:funds}
+        }}}}
+      }]}});
     }
     assert.equal(method, "getTransaction");
     assert.equal(params[1].commitment, "finalized");
@@ -376,7 +393,18 @@ test("Mainnet checkout requires an explicit price and uses the production databa
   const order = await response.json();
   assert.match(order.reference, /^boost-mainnet:/);
   assert.equal(order.network, "mainnet");
-  assert.equal(order.amount, "1000000");
+  const prepare = {action:"prepare",reference:order.reference,payer};
+  assert.equal((await request(prepare)).status,409);
+  funds = "9990000";
+  const prepared = await (await request(prepare)).json();
+  assert.equal(prepared.chain,"solana:mainnet");
+  const bytes = Buffer.from(prepared.transaction,"base64");
+  const offset = 65 + 4 + 6 * 32 + 32;
+  assert.deepEqual([...bytes.subarray(1,65)], [...new Uint8Array(64)]);
+  assert.equal(bytes.readBigUInt64LE(offset+9),9990000n);
+  assert.equal(bytes[offset+17],6);
+  assert.equal(bytes.subarray(offset+22).toString(),order.reference);
+  assert.equal(order.amount, "9990000");
   assert.equal(await previewDb.prepare("SELECT reference FROM boost_payment_orders WHERE reference = ?")
     .bind(order.reference).first(), null);
   assert.equal((await request({ action: "verify", reference: previewReference, signature })).status, 400);
@@ -387,4 +415,30 @@ test("Mainnet checkout requires an explicit price and uses the production databa
   const { listings } = await (await request()).json();
   assert.equal(listings.length, 1);
   assert.equal(listings[0].tokenMint, recipient);
+});
+
+test("Project enquiries validate public details and deduplicate daily", async () => {
+  const worker = (await import("../worker.js")).default;
+  const sqlite = new DatabaseSync(":memory:");
+  const db = { prepare(sql) {
+    const stmt = sqlite.prepare(sql);
+    return { run: () => stmt.run(), bind: (...args) => ({run: () => stmt.run(...args)}) };
+  }};
+  const origin = "https://supercharge.example";
+  const send = async (data, from = origin) => {
+    const body = JSON.stringify(data);
+    return worker.fetch(new Request(origin + "/api/project-enquiry", {
+      method: "POST", body, headers:{origin:from,"Content-Type":"application/json","Content-Length":String(body.length)}
+    }),{BOOST_PRODUCTION_DB:db});
+  };
+  const valid = {mint:recipient,handle:"DemoTeam",service:"report"};
+  assert.equal((await send(valid,"https://other.example")).status,403);
+  assert.equal((await send({...valid,handle:"bad link"})).status,400);
+  assert.equal((await send({...valid,mint:"bad"})).status,400);
+  assert.equal((await send({...valid,service:"unknown"})).status,400);
+  for(const service of ["report","report","campaign","advertising"]){
+    assert.equal((await send({...valid,service})).status,200);
+  }
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM project_enquiries").get().n,3);
+  sqlite.close();
 });
