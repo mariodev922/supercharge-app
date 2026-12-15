@@ -161,6 +161,7 @@ footer a{color:#8ce6ff}
   <p>Discover newly listed Solana tokens, compare liquidity and trading volume across chains, and inspect Solana token holders before drawing conclusions.</p>
   <p><a href="/solana-token-research">How to research a Solana token</a></p>
   <a href="#search" class="section-link" data-open-section="search">Search a token</a>
+  <a href="/kol" class="section-link">KOL Intelligence</a>
 </section>
     <div class="discover-sponsored card">
       <div class="sponsored-heading">
@@ -408,11 +409,11 @@ showSectionFromUrl();
 
 let selectedMarketPair = null;
 let marketSearchId = 0;
-async function searchToken(chain = "") {
+async function searchToken(chain = "", focus = "") {
   const searchId = ++marketSearchId;
   selectedMarketPair = null;
   tokenReport.reset();
-  showAppSection("search");
+  showAppSection("search", !focus);
   const token = document.getElementById("token").value.trim();
   const result = document.getElementById("result");
   const holderInput = document.getElementById("holderMint");
@@ -580,7 +581,11 @@ if (chartChain) {
 }
     }
 if (pair.chainId === "solana") {
-  showTokenHolders(pair);
+  const pendingHolders = showTokenHolders(pair);
+  if (focus === "walletMap") await pendingHolders;
+  if (focus && searchId === marketSearchId && location.hash === "#" + focus) {
+    (document.getElementById(focus) || document.getElementById("holderAnalysis"))?.scrollIntoView();
+  }
 } else {
   const holderResults = document.getElementById("holderResults");
  const holderMint =
@@ -604,7 +609,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const shared = tokenReport.readLink(location.href);
   if (!shared) return;
   document.getElementById("token").value = shared.address;
-  searchToken(shared.chain);
+  const target = location.hash.slice(1);
+  searchToken(shared.chain, ["riskScanner","holderAnalysis","walletMap"].includes(target) ? target : "");
 });
 function saveToken() {
   const token = document.getElementById("token").value.trim();

@@ -1,0 +1,51 @@
+[
+  {
+    "handle": "GetTrumpMemes",
+    "id": "1915079910357402015",
+    "title": "Dinner promotion for top token holders",
+    "reference": "https://www.hsgac.senate.gov/wp-content/uploads/2025-05-06-Letter-from-Sen.-Richard-Blumenthal-to-Fight-Fight-Fight.pdf#page=2",
+    "kind": "Issuer-linked",
+    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+    "market": "TRUMPUSDT",
+    "ms": 1745425605750,
+    "anchor": 1745425620,
+    "points": [
+      {
+        "price": 13.07,
+        "source": "https://data.binance.vision/data/spot/daily/klines/TRUMPUSDT/1m/TRUMPUSDT-1m-2025-04-23.zip"
+      },
+      {
+        "price": 12.89,
+        "source": "https://data.binance.vision/data/spot/daily/klines/TRUMPUSDT/1m/TRUMPUSDT-1m-2025-04-23.zip"
+      },
+      {
+        "price": 12.2,
+        "source": "https://data.binance.vision/data/spot/daily/klines/TRUMPUSDT/1m/TRUMPUSDT-1m-2025-04-24.zip"
+      },
+      {
+        "price": 12.6,
+        "source": "https://data.binance.vision/data/spot/daily/klines/TRUMPUSDT/1m/TRUMPUSDT-1m-2025-04-30.zip"
+      }
+    ]
+  },
+  {
+    "handle": "realDonaldTrump",
+    "id": "1880446012168249386",
+    "title": "Official token launch promotion",
+    "reference": "https://www.banking.senate.gov/wp-content/uploads/media/doc/warren_blumenthal_letter_to_sec_re_trump_memecoin.pdf",
+    "kind": "Issuer-linked",
+    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+    "market": "TRUMPUSDT",
+    "ms": 1737168240955,
+    "anchor": 1737168300,
+    "points": [
+      null,
+      null,
+      null,
+      {
+        "price": 28.66,
+        "source": "https://data.binance.vision/data/spot/daily/klines/TRUMPUSDT/1m/TRUMPUSDT-1m-2025-01-25.zip"
+      }
+    ]
+  }
+]
