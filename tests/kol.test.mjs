@@ -20,3 +20,44 @@ test('synthetic units only • earliest per mint, issuer exclusion, median and t
  fixture[2].points=[]
  assert.deepEqual(ranks(fixture),[])
 })
+import {summary,repeats} from '../kol-model.mjs'
+test('outcomes exclude missing quotes, count flat moves and separate mints',()=>{
+ const sample=[1,1,2,4,null].map((price,id)=>({id,points:[{price:2},null,{price}],handle:'example',mint:'a',market:'A'}))
+ assert.deepEqual(summary(sample,2),{n:4,wins:1,rate:25,mean:0})
+ assert.equal(summary(sample,1).mean,null)
+ assert.deepEqual(repeats(sample),[{market:'A',total:4,negative:2}])
+ sample[0].mint='b'
+ assert.deepEqual(repeats([...sample,sample[1]]),[])
+})
+test('review trail, directory and unique posts',()=>{
+ const list=JSON.parse(readFileSync(new URL('../kol-directory.json',import.meta.url)))
+ const accounts=list.flatMap(x=>x.handles.map(v=>v.toLowerCase()))
+ assert.ok(new Set(accounts).size>=50)
+ const records=JSON.parse(readFileSync(new URL('./reviewed.json',import.meta.url)))
+ assert.equal(new Set(rows.map(r=>r.id)).size,records.length)
+ for(const item of records){
+ const match=rows.find(r=>r.id===item.id)
+ for(const key of Object.keys(item))assert.deepEqual(match[key],item[key])
+ assert.match(item.handle,/^[a-z0-9_]{1,15}$/i)
+ assert.ok(item.reference.startsWith('https://'))
+ assert.ok(match.points.every(p=>!p||p.source.includes('/'+item.market+'/1m/')))
+ }
+})
+import {verifiedWallet} from '../kol-model.mjs'
+import {generateKeyPairSync,sign} from 'node:crypto'
+test('wallet proof binds both the author and the actual public key',async()=>{
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519')
+ const bytes=publicKey.export({format:'der',type:'spki'}).subarray(-32)
+ let n=BigInt('0x'+bytes.toString('hex')),address=''
+ while(n){
+   address='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'[Number(n%58n)]+address
+   n/=58n
+ }
+ for(const b of bytes){if(b)break;address='1'+address}
+ const message='SUPERCHARGE wallet disclosure for @example on Solana: '+address
+ const proof={verified:true,proof:'https://x.com/example/status/1000000000000000000',address,signature:sign(null,Buffer.from(message),privateKey).toString('base64')}
+ assert.equal(await verifiedWallet('example',proof),true)
+ assert.equal(await verifiedWallet('other',proof),false)
+ assert.equal(await verifiedWallet('example',{...proof,signature:'bad'}),false)
+ assert.equal(await verifiedWallet('example',{...proof,verified:false}),false)
+})

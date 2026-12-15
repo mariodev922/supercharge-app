@@ -1,0 +1,92 @@
+[
+  {
+    "handle": "GetTrumpMemes",
+    "id": "1915079910357402015",
+    "title": "Dinner promotion for top token holders",
+    "reference": "https://www.hsgac.senate.gov/wp-content/uploads/2025-05-06-Letter-from-Sen.-Richard-Blumenthal-to-Fight-Fight-Fight.pdf#page=2",
+    "kind": "Issuer-linked",
+    "market": "TRUMPUSDT",
+    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN"
+  },
+  {
+    "handle": "realDonaldTrump",
+    "id": "1880446012168249386",
+    "title": "Official token launch promotion",
+    "reference": "https://www.banking.senate.gov/wp-content/uploads/media/doc/warren_blumenthal_letter_to_sec_re_trump_memecoin.pdf",
+    "kind": "Issuer-linked",
+    "market": "TRUMPUSDT",
+    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN"
+  },
+  {
+    "handle": "bonk_inu",
+    "id": "1872061550871060745",
+    "title": "BURNmas update on the proposed token burn",
+    "reference": "https://crypto.news/bonkdao-announces-plans-to-burn-1-69t-bonk-in-burnmas-event/",
+    "market": "BONKUSDT",
+    "kind": "Issuer-linked",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "bonk_inu",
+    "id": "1857465407801798732",
+    "title": "BURNmas community campaign",
+    "reference": "https://crypto.news/bonk-30-bonk-dao-to-burn-1-trillion-coins-by-holiday/",
+    "market": "BONKUSDT",
+    "kind": "Issuer-linked",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "bonk_inu",
+    "id": "1949538604721610923",
+    "title": "Burn proposal tied to reaching one million holders",
+    "reference": "https://crypto.news/bonk-eyes-a-major-rally-this-week-as-bullish-signs-emerge/",
+    "market": "BONKUSDT",
+    "kind": "Issuer-linked",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "bonk_inu",
+    "id": "1957563139781767317",
+    "title": "Reminder of the holder milestone burn proposal",
+    "reference": "https://crypto.news/bonk-price-breaks-key-support-retracing-45-since-mid-july-peak/",
+    "market": "BONKUSDT",
+    "kind": "Issuer-linked",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "wifstrategy",
+    "id": "1944517295633539409",
+    "title": "WifStrategy reports a purchase of 500,000 WIF",
+    "reference": "https://crypto.news/dpgwifhat-price-jumps-30-after-wifstrategy-buys-500000-tokens/",
+    "market": "WIFUSDT",
+    "kind": "Purchase disclosure",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+  },
+  {
+    "handle": "Crypt00catalyts",
+    "id": "1944440549345247711",
+    "title": "Bullish breakout outlook for BONK",
+    "reference": "https://crypto.news/bonk-price-soars-100-in-july-will-the-rally-continue/",
+    "market": "BONKUSDT",
+    "kind": "Bullish commentary",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "theunipcs",
+    "id": "1859165434336972956",
+    "title": "Positive outlook based on BONK trading demand",
+    "reference": "https://crypto.news/crypto-expert-explains-why-bonk-price-could-go-parabolic/",
+    "market": "BONKUSDT",
+    "kind": "Bullish commentary",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "2015928993430540444",
+    "title": "Discusses accumulation and discloses a position",
+    "reference": "https://crypto.news/pudgy-penguins-pengu-token-beyond-nfts/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  }
+]

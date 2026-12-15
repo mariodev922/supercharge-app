@@ -1,12 +1,157 @@
 [
   {
+    "handle": "AltcoinSherpa",
+    "id": "2015928993430540444",
+    "title": "Discusses accumulation and discloses a position",
+    "reference": "https://crypto.news/pudgy-penguins-pengu-token-beyond-nfts/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1769469900840,
+    "anchor": 1769469960,
+    "points": [
+      {
+        "price": 0.009679,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-01-26.zip"
+      },
+      {
+        "price": 0.009652,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-01-27.zip"
+      },
+      {
+        "price": 0.009972,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-01-27.zip"
+      },
+      {
+        "price": 0.007814,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-02-02.zip"
+      }
+    ]
+  },
+  {
+    "handle": "bonk_inu",
+    "id": "1957563139781767317",
+    "title": "Reminder of the holder milestone burn proposal",
+    "reference": "https://crypto.news/bonk-price-breaks-key-support-retracing-45-since-mid-july-peak/",
+    "market": "BONKUSDT",
+    "kind": "Issuer-linked",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1755554396945,
+    "anchor": 1755554400,
+    "points": [
+      {
+        "price": 2.288e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-08-18.zip"
+      },
+      {
+        "price": 2.277e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-08-18.zip"
+      },
+      {
+        "price": 2.178e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-08-19.zip"
+      },
+      {
+        "price": 1.966e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-08-25.zip"
+      }
+    ]
+  },
+  {
+    "handle": "bonk_inu",
+    "id": "1949538604721610923",
+    "title": "Burn proposal tied to reaching one million holders",
+    "reference": "https://crypto.news/bonk-eyes-a-major-rally-this-week-as-bullish-signs-emerge/",
+    "market": "BONKUSDT",
+    "kind": "Issuer-linked",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1753641198698,
+    "anchor": 1753641240,
+    "points": [
+      {
+        "price": 3.418e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-07-27.zip"
+      },
+      {
+        "price": 3.419e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-07-27.zip"
+      },
+      {
+        "price": 3.34e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-07-28.zip"
+      },
+      {
+        "price": 2.588e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-08-03.zip"
+      }
+    ]
+  },
+  {
+    "handle": "wifstrategy",
+    "id": "1944517295633539409",
+    "title": "WifStrategy reports a purchase of 500,000 WIF",
+    "reference": "https://crypto.news/dpgwifhat-price-jumps-30-after-wifstrategy-buys-500000-tokens/",
+    "market": "WIFUSDT",
+    "kind": "Purchase disclosure",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "ms": 1752444025320,
+    "anchor": 1752444060,
+    "points": [
+      {
+        "price": 0.994,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2025-07-13.zip"
+      },
+      {
+        "price": 0.987,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2025-07-13.zip"
+      },
+      {
+        "price": 1.005,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2025-07-14.zip"
+      },
+      {
+        "price": 1.227,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2025-07-20.zip"
+      }
+    ]
+  },
+  {
+    "handle": "Crypt00catalyts",
+    "id": "1944440549345247711",
+    "title": "Bullish breakout outlook for BONK",
+    "reference": "https://crypto.news/bonk-price-soars-100-in-july-will-the-rally-continue/",
+    "market": "BONKUSDT",
+    "kind": "Bullish commentary",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1752425727579,
+    "anchor": 1752425760,
+    "points": [
+      {
+        "price": 2.533e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-07-13.zip"
+      },
+      {
+        "price": 2.611e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-07-13.zip"
+      },
+      {
+        "price": 2.728e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-07-14.zip"
+      },
+      {
+        "price": 3.413e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-07-20.zip"
+      }
+    ]
+  },
+  {
     "handle": "GetTrumpMemes",
     "id": "1915079910357402015",
     "title": "Dinner promotion for top token holders",
     "reference": "https://www.hsgac.senate.gov/wp-content/uploads/2025-05-06-Letter-from-Sen.-Richard-Blumenthal-to-Fight-Fight-Fight.pdf#page=2",
     "kind": "Issuer-linked",
-    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
     "market": "TRUMPUSDT",
+    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
     "ms": 1745425605750,
     "anchor": 1745425620,
     "points": [
@@ -34,8 +179,8 @@
     "title": "Official token launch promotion",
     "reference": "https://www.banking.senate.gov/wp-content/uploads/media/doc/warren_blumenthal_letter_to_sec_re_trump_memecoin.pdf",
     "kind": "Issuer-linked",
-    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
     "market": "TRUMPUSDT",
+    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
     "ms": 1737168240955,
     "anchor": 1737168300,
     "points": [
@@ -45,6 +190,93 @@
       {
         "price": 28.66,
         "source": "https://data.binance.vision/data/spot/daily/klines/TRUMPUSDT/1m/TRUMPUSDT-1m-2025-01-25.zip"
+      }
+    ]
+  },
+  {
+    "handle": "bonk_inu",
+    "id": "1872061550871060745",
+    "title": "BURNmas update on the proposed token burn",
+    "reference": "https://crypto.news/bonkdao-announces-plans-to-burn-1-69t-bonk-in-burnmas-event/",
+    "market": "BONKUSDT",
+    "kind": "Issuer-linked",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1735169229606,
+    "anchor": 1735169280,
+    "points": [
+      {
+        "price": 3.283e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-12-25.zip"
+      },
+      {
+        "price": 3.337e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-12-26.zip"
+      },
+      {
+        "price": 3.029e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-12-26.zip"
+      },
+      {
+        "price": 2.992e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-01-01.zip"
+      }
+    ]
+  },
+  {
+    "handle": "theunipcs",
+    "id": "1859165434336972956",
+    "title": "Positive outlook based on BONK trading demand",
+    "reference": "https://crypto.news/crypto-expert-explains-why-bonk-price-could-go-parabolic/",
+    "market": "BONKUSDT",
+    "kind": "Bullish commentary",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1732094555826,
+    "anchor": 1732094580,
+    "points": [
+      {
+        "price": 5.487e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-20.zip"
+      },
+      {
+        "price": 5.484e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-20.zip"
+      },
+      {
+        "price": 5.195e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-21.zip"
+      },
+      {
+        "price": 4.244e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-27.zip"
+      }
+    ]
+  },
+  {
+    "handle": "bonk_inu",
+    "id": "1857465407801798732",
+    "title": "BURNmas community campaign",
+    "reference": "https://crypto.news/bonk-30-bonk-dao-to-burn-1-trillion-coins-by-holiday/",
+    "market": "BONKUSDT",
+    "kind": "Issuer-linked",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1731689237915,
+    "anchor": 1731689280,
+    "points": [
+      {
+        "price": 3.826e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-15.zip"
+      },
+      {
+        "price": 3.99e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-15.zip"
+      },
+      {
+        "price": 3.917e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-16.zip"
+      },
+      {
+        "price": 4.915e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-22.zip"
       }
     ]
   }
