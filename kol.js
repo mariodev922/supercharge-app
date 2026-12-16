@@ -1,4 +1,4 @@
-import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=7'
+import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle} from './kol-model.mjs?v=8'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -112,8 +112,9 @@ function update(h,remove){
 $('#alerts').onclick=e=>{if(e.target.dataset.read)update(e.target.dataset.read,false)}
 $('form').onsubmit=e=>{
  e.preventDefault()
- const h=input.value.trim().replace(/^@/,'')
- if(h&&!valid(h)){$('#status').textContent='Enter an X handle with letters, numbers or underscores.';return}
+ const value=input.value.trim()
+ const h=searchHandle(value)
+ if(value&&!h){$('#status').textContent='Enter an X username or paste an X profile or post link.';return}
  location.assign(h?url(h):'/kol')
 }
 try{

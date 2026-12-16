@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {change,ranks,checkpointStatus} from '../kol-model.mjs'
+import {change,ranks,checkpointStatus,searchHandle} from '../kol-model.mjs'
 const rows=JSON.parse(readFileSync(new URL('../kol-data.json',import.meta.url)))
 test('post times and exact price windows',()=>{
  for(const r of rows){
@@ -72,4 +72,13 @@ test('future checkpoints are pending and elapsed gaps are unavailable',()=>{
  assert.equal(checkpointStatus(row,1,4660000),'unavailable')
  assert.equal(checkpointStatus(row,3,4660000),'pending')
  assert.equal(change(row,3),null)
+})
+
+test('KOL search reads pasted profile and post links',()=>{
+ assert.equal(searchHandle(' @AltcoinSherpa '),'AltcoinSherpa')
+ assert.equal(searchHandle('https://x.com/AltcoinSherpa?s=21'),'AltcoinSherpa')
+ assert.equal(searchHandle('https://mobile.twitter.com/Bluntz_Capital/status/2033667406972039447?s=46'),'Bluntz_Capital')
+ for(const input of ['https://x.com.example.net/Bluntz_Capital','https://user@x.com/mert','https://x.com/i/status/2033667406972039447','https://x.com/mert/status/no-id','@invalid-name']){
+   assert.equal(searchHandle(input),null)
+ }
 })
