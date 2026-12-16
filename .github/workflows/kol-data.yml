@@ -1,0 +1,54 @@
+name: KOL data checks
+
+on:
+  pull_request:
+    paths:
+      - 'kol*'
+      - 'tests/*kol*'
+      - 'tests/reviewed.json'
+      - '.github/workflows/kol-data.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test post evidence, ranking, collection and prices
+        run: |
+          node --test tests/kol.test.mjs
+          node --input-type=module --check < kol.js
+          python3 -m unittest discover -s tests -p 'test_kol_*.py'
+
+  refresh-preview:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refresh and validate reviewed prices
+        run: |
+          python3 tests/refresh-kol.py
+          node --test tests/kol.test.mjs
+          git diff --stat -- kol-data.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kol-price-refresh-preview
+          path: kol-data.json
+          if-no-files-found: error
+          retention-days: 7
