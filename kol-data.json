@@ -18,6 +18,64 @@
     ]
   },
   {
+    "handle": "CryptoPatel",
+    "id": "2128844271578980480",
+    "title": "Discusses waiting for a lower SOL entry zone",
+    "reference": "https://crypto.news/solana-price-below-65-december-4/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1796391001015,
+    "anchor": 1796391060,
+    "points": [
+      {
+        "price": 66.47,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-12-04.zip"
+      },
+      {
+        "price": 65.66,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-12-04.zip"
+      },
+      {
+        "price": 54.26,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-12-05.zip"
+      },
+      {
+        "price": 57.54,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-12-11.zip"
+      }
+    ]
+  },
+  {
+    "handle": "TehLamboXcharts",
+    "id": "2128841648302072262",
+    "title": "Highlights a break below long-term SOL support",
+    "reference": "https://crypto.news/solana-price-below-65-december-4/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1796390375577,
+    "anchor": 1796390400,
+    "points": [
+      {
+        "price": 65.91,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-12-04.zip"
+      },
+      {
+        "price": 65.91,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-12-04.zip"
+      },
+      {
+        "price": 53.65,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-12-05.zip"
+      },
+      {
+        "price": 57.39,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-12-11.zip"
+      }
+    ]
+  },
+  {
     "handle": "alicharts",
     "id": "2110670064345071656",
     "title": "Discusses a conditional SOL rebound after a daily indicator signal",
@@ -43,6 +101,122 @@
       {
         "price": 104.07,
         "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-22.zip"
+      }
+    ]
+  },
+  {
+    "handle": "CryptoPatel",
+    "id": "2110030299983970325",
+    "title": "Maps SOL demand below resistance and conditional upside targets",
+    "reference": "https://crypto.news/solana-price-falls-ahead-of-major-october-21-upgrade/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1791905400640,
+    "anchor": 1791905460,
+    "points": [
+      {
+        "price": 107.46,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-13.zip"
+      },
+      {
+        "price": 107.8,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-13.zip"
+      },
+      {
+        "price": 104.81,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-14.zip"
+      },
+      {
+        "price": 105.33,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-20.zip"
+      }
+    ]
+  },
+  {
+    "handle": "0xSweep",
+    "id": "2109951077978349603",
+    "title": "Flags a bullish divergence on SOL",
+    "reference": "https://crypto.news/solana-price-falls-ahead-of-major-october-21-upgrade/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1791886512642,
+    "anchor": 1791886560,
+    "points": [
+      {
+        "price": 106.96,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-13.zip"
+      },
+      {
+        "price": 105.9,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-13.zip"
+      },
+      {
+        "price": 106.67,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-14.zip"
+      },
+      {
+        "price": 104.17,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-20.zip"
+      }
+    ]
+  },
+  {
+    "handle": "CryptosBatman",
+    "id": "2094461772874793055",
+    "title": "Outlines potential SOL upside if a support retest holds",
+    "reference": "https://crypto.news/solana-price-holds-100-momentum-cools-after-breakout/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1788193574528,
+    "anchor": 1788193620,
+    "points": [
+      {
+        "price": 102.55,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-08-31.zip"
+      },
+      {
+        "price": 102.74,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-08-31.zip"
+      },
+      {
+        "price": 101.32,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-09-01.zip"
+      },
+      {
+        "price": 103.51,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-09-07.zip"
+      }
+    ]
+  },
+  {
+    "handle": "DamiDefi",
+    "id": "2086759719168082373",
+    "title": "Notes a break in the five-week SOL downtrend",
+    "reference": "https://crypto.news/solana-price-breaks-5-week-downtrend-is-83-next/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1786357261827,
+    "anchor": 1786357320,
+    "points": [
+      {
+        "price": 76.65,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-08-10.zip"
+      },
+      {
+        "price": 76.88,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-08-10.zip"
+      },
+      {
+        "price": 75.86,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-08-11.zip"
+      },
+      {
+        "price": 75.34,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-08-17.zip"
       }
     ]
   },

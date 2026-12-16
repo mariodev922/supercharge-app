@@ -257,5 +257,59 @@
     "market": "SOLUSDT",
     "kind": "Market commentary",
     "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "CryptoPatel",
+    "id": "2110030299983970325",
+    "title": "Maps SOL demand below resistance and conditional upside targets",
+    "reference": "https://crypto.news/solana-price-falls-ahead-of-major-october-21-upgrade/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "CryptoPatel",
+    "id": "2128844271578980480",
+    "title": "Discusses waiting for a lower SOL entry zone",
+    "reference": "https://crypto.news/solana-price-below-65-december-4/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "0xSweep",
+    "id": "2109951077978349603",
+    "title": "Flags a bullish divergence on SOL",
+    "reference": "https://crypto.news/solana-price-falls-ahead-of-major-october-21-upgrade/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "TehLamboXcharts",
+    "id": "2128841648302072262",
+    "title": "Highlights a break below long-term SOL support",
+    "reference": "https://crypto.news/solana-price-below-65-december-4/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "DamiDefi",
+    "id": "2086759719168082373",
+    "title": "Notes a break in the five-week SOL downtrend",
+    "reference": "https://crypto.news/solana-price-breaks-5-week-downtrend-is-83-next/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "CryptosBatman",
+    "id": "2094461772874793055",
+    "title": "Outlines potential SOL upside if a support retest holds",
+    "reference": "https://crypto.news/solana-price-holds-100-momentum-cools-after-breakout/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112"
   }
 ]
