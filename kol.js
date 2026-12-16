@@ -1,4 +1,4 @@
-import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle} from './kol-model.mjs?v=8'
+import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=9'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -34,7 +34,7 @@ function card(r){
  const base='/?token='+r.mint+'&chain=solana#'
  const position=Object.hasOwn(positionLabels,r.positionDisclosure)?positionLabels[r.positionDisclosure]:''
  const disclosure=position?'<p class="note">'+position+'</p>':''
- return '<article id="post-'+r.id+'"><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong>'+esc(r.market)+' · '+esc(r.kind)+'</strong>'+disclosure+
+ return '<article id="post-'+r.id+'"><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong><a href="/kol?mint='+r.mint+'">'+esc(r.market)+'</a> · '+esc(r.kind)+'</strong>'+disclosure+
  graph(r)+'<div class="stats">'+[1,2,3].map(i=>{
  const v=change(r,i)
  const display=v===null && checkpointStatus(r,i)==='pending'?'Pending':pct(v)
@@ -56,7 +56,7 @@ function metrics(group){
    return '<tr><td>'+labels[i]+'</td><td>'+(n?wins+'/'+n:'—')+'</td><td>'+rate(winRate)+'</td><td>'+pct(mean)+'</td></tr>'
  }).join('')
  return '<article><strong>POST OUTCOMES</strong><h2>'+group.length+' reviewed '+(group.length===1?'post':'posts')+'</h2><table><thead><tr><th>After</th><th>Up / priced</th><th>Win rate</th><th>Avg. change</th></tr></thead><tbody>'+windows+'</tbody></table><p>Win rate is the share of priced posts followed by a gain. Average change weights every priced post equally. Flat prices count as non-wins. Repeats can overlap.</p>'+
- repeats(group).map(r=>'<p class="note">'+esc(r.market)+' fell over 24h after '+r.negative+' of '+r.total+' priced posts about this token. This does not establish cause.</p>').join('')+'</article>'
+ repeats(group).map(r=>'<p class="note">'+link(r.handle)+' · '+esc(r.market)+' fell over 24h after '+r.negative+' of '+r.total+' priced posts about this token. This does not establish cause.</p>').join('')+'</article>'
 }
 function rankingEvidence(handle){
  const ranking=leaderboard.find(entry=>entry.handle===handle)
@@ -83,8 +83,31 @@ async function activity(address){
    }
  }catch{out.textContent='Wallet activity unavailable. Try again later.'}
 }
+function tokenReport(mint){
+ const posts=rows.filter(row=>row.mint===mint)
+ const back='<a href="/kol">← All posts</a>'
+ if(!posts.length){
+   $('#feed').innerHTML='<h2>No reviewed posts for this mint</h2>'+back
+   return
+ }
+ const symbol=tokenSymbol(posts[0])
+ input.value='$'+symbol
+ const accounts=new Set(posts.map(row=>row.handle.toLowerCase()))
+ $('#feed').innerHTML='<div class="row"><h2>$'+esc(symbol)+'</h2><button id="share">Share report</button></div>'+
+   '<p>'+accounts.size+' reviewed '+(accounts.size===1?'account':'accounts')+'</p><code>'+mint+'</code><p>'+back+'</p>'+
+   metrics(posts)+posts.map(card).join('')
+ $('#share').onclick=()=>shareReport('$'+symbol)
+}
+
 function render(){
- const h=(new URLSearchParams(location.search).get('x')||'').toLowerCase()
+ const params=new URLSearchParams(location.search)
+ if(params.has('mint')){
+   $('#status').textContent=''
+   tokenReport(params.get('mint'))
+   watch()
+   return
+ }
+ const h=(params.get('x')||'').toLowerCase()
  const group=rows.filter(r=>!h||r.handle.toLowerCase()===h)
  input.value=valid(h)?h:''
  $('#status').textContent=''
@@ -94,12 +117,13 @@ function render(){
  (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div><p>Wallet · '+(wallet?'<a href="'+esc(wallet.proof)+'">'+wallet.address+' ↗</a><br><button id="activity">Check recent activity</button><span id="transactions" role="status"></span>':'No verified public link on file')+'</p><a href="/kol">← All posts</a>'+(group.length?metrics(group)+rankingEvidence(h):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
  if($('#activity'))$('#activity').onclick=()=>activity(wallet.address)
  if($('#follow'))$('#follow').onclick=()=>update(h,watched.has(h))
- if($('#share'))$('#share').onclick=async()=>{
-   try{if(navigator.share)await navigator.share({title:'SUPERCHARGE · @'+h,url:location.href})
+ if($('#share'))$('#share').onclick=()=>shareReport('@'+h)
+ watch()
+}
+async function shareReport(label){
+   try{if(navigator.share)await navigator.share({title:'SUPERCHARGE · '+label,url:location.href})
    else{await navigator.clipboard.writeText(location.href);$('#status').textContent='Link copied'}}
    catch(e){if(e.name!=='AbortError')$('#status').textContent=location.href}
- }
- watch()
 }
 function update(h,remove){
  const next=new Map(watched)
@@ -113,6 +137,19 @@ $('#alerts').onclick=e=>{if(e.target.dataset.read)update(e.target.dataset.read,f
 $('form').onsubmit=e=>{
  e.preventDefault()
  const value=input.value.trim()
+ const tokens=matchingTokens(rows,value)
+ if(tokens.length===1){
+   location.assign('/kol?mint='+tokens[0].mint)
+   return
+ }
+ if(tokens.length>1){
+   $('#status').innerHTML='Choose a Solana mint'+tokens.map(row=>'<br><a href="/kol?mint='+row.mint+'"><code>'+row.mint+'</code></a>').join('')
+   return
+ }
+ if(value.startsWith('$')||/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)){
+   $('#status').textContent='No reviewed posts for this token.'
+   return
+ }
  const h=searchHandle(value)
  if(value&&!h){$('#status').textContent='Enter an X username or paste an X profile or post link.';return}
  location.assign(h?url(h):'/kol')
@@ -131,7 +168,11 @@ try{
    return '<a href="'+url(h)+'">@'+h+'<small>'+(n?n+' reviewed':'Watch only')+'</small></a>'
  }).join('')
  $('#names').innerHTML=names.map(h=>'<option value="'+h+'"></option>').join('')
+ const symbols=[...new Set(rows.map(tokenSymbol))].sort()
+ $('#names').innerHTML+=symbols.map(symbol=>'<option value="$'+esc(symbol)+'"></option>').join('')
  $('#picks').innerHTML='<small>Reviewed accounts · </small>'+[...new Set(rows.map(r=>r.handle))].slice(0,4).map(link).join(' ')
+ $('#picks').innerHTML+='<br><small>Tokens · </small>'+[...new Map(rows.map(row=>[row.mint,row])).values()].map(row=>
+   '<a href="/kol?mint='+row.mint+'">$'+esc(tokenSymbol(row))+'</a>').join(' ')
  $('#price-coverage').innerHTML='<table aria-label="Reviewed posts with a measured return"><thead><tr><th scope="col">Window</th><th scope="col">Posts priced</th></tr></thead><tbody>'+
  [1,2,3].map(i=>'<tr><th scope="row">'+labels[i]+'</th><td>'+summary(rows,i).n+' / '+rows.length+'</td></tr>').join('')+'</tbody></table>'
  $('#repeat-outcomes').innerHTML=repeats(rows).map(outcome=>

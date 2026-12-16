@@ -82,3 +82,13 @@ test('KOL search reads pasted profile and post links',()=>{
    assert.equal(searchHandle(input),null)
  }
 })
+
+import {matchingTokens} from '../kol-model.mjs'
+test('token lookup groups repeated posts by case-sensitive mint and keeps ticker collisions separate',()=>{
+ const first={market:'BONKUSDT',mint:'Abc'}
+ const other={market:'BONK / SOL',mint:'abc'}
+ const sample=[first,other,first]
+ assert.deepEqual(matchingTokens(sample,'$bonk'),[first,other])
+ assert.deepEqual(matchingTokens(sample,'Abc'),[first])
+ assert.deepEqual(matchingTokens(sample,'@BONK'),[])
+})
