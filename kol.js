@@ -11,7 +11,7 @@ let names=[],rows=[],watched=new Map()
 try{watched=new Map(JSON.parse(localStorage.getItem(key)||'[]').filter(([h,v])=>valid(h)&&Array.isArray(v)))}catch{}
 function graph(r){
   const vs=labels.map((_,i)=>change(r,i))
-  if(vs[0]===null)return '<p>No starting quote. The post predates this market listing.</p>'
+  if(vs[0]===null)return '<p>No starting quote for the baseline minute.</p>'
   const hi=Math.max(...vs,1),lo=Math.min(...vs,-1)
   const y=v=>18+84*(hi-v)/(hi-lo)
   let s='<svg viewBox="0 0 340 134" role="img" aria-label="Percentage change from the starting price at each checkpoint"><path stroke="#405874" stroke-dasharray="4 4" d="M24 '+y(0)+'h292"/>'
@@ -31,7 +31,7 @@ function card(r){
  const v=change(r,i)
  return '<div><small>'+labels[i]+'</small><b style="color:'+(v===null?'inherit':v<0?'#ff9baf':'#67efda')+'">'+pct(v)+'</b></div>'
  }).join('')+'</div><div class="row"><a href="https://x.com/'+r.handle+'/status/'+r.id+'">Original X post ↗</a><a href="'+esc(r.reference)+'">Source ↗</a></div>'+
- '<details><summary>Check prices and Solana mint</summary>Baseline minute · '+date(r.anchor*1000)+'<br>'+r.points.map((p,i)=>labels[i]+' · '+(p?'<a href="'+esc(p.source)+'">'+p.price+' USDT · ZIP</a>':'Unavailable')).join('<br>')+'<p><code>'+r.mint+'</code></p></details>'+
+ '<details><summary>Check prices and Solana mint</summary>Baseline minute · '+date(r.anchor*1000)+'<br>'+r.points.map((p,i)=>labels[i]+' · '+(p?'<a href="'+esc(p.source)+'">'+p.price+(r.pool?' USD · GeckoTerminal':' USDT · Binance ZIP')+'</a>':'Unavailable')).join('<br>')+'<p><code>'+r.mint+'</code></p></details>'+
  '<nav>'+[['riskScanner','Risk scanner'],['holderAnalysis','Holders'],['walletMap','Wallet map']].map(([id,name])=>'<a href="'+base+id+'">'+name+'</a>').join('')+'</nav></article>'
 }
 function watch(){
@@ -103,7 +103,7 @@ try{
  const response=await fetch('/kol-data.json',{cache:'no-store'})
  if(!response.ok)throw Error()
  rows=await response.json()
- if(!rows.every(r=>valid(r.handle)&&/^\d+$/.test(r.id)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.mint)&&r.reference.startsWith('https://')&&r.points.every(p=>!p||p.source.startsWith('https://data.binance.vision/'))))throw Error()
+ if(!rows.every(r=>valid(r.handle)&&/^\d+$/.test(r.id)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.mint)&&r.reference.startsWith('https://')&&r.points.every(p=>!p||(r.pool ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.pool) && p.source.startsWith('https://api.geckoterminal.com/api/v2/networks/solana/pools/'+r.pool+'/ohlcv/minute?') : p.source.startsWith('https://data.binance.vision/')))))throw Error()
  for(const row of rows)if(row.wallet&&!await verifiedWallet(row.handle,row.wallet))delete row.wallet
  const directory=await fetch('/kol-directory.json',{cache:'no-store'}).then(r=>r.json())
  names=[...new Map([...directory.flatMap(source=>source.handles),...rows.map(r=>r.handle)].filter(valid).map(h=>[h.toLowerCase(),h])).values()].sort((a,b)=>a.localeCompare(b))

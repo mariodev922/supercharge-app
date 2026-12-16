@@ -7,7 +7,7 @@ test('post times and exact price windows',()=>{
  for(const r of rows){
  assert.equal(Number(BigInt(r.id)>>22n)+1288834974657,r.ms)
  assert.equal(Math.floor(r.ms/60000)*60+60,r.anchor)
- r.points.forEach((p,i)=>{if(p)assert.ok(p.price>0&&p.source.endsWith(new Date((r.anchor+[0,3600,86400,604800][i])*1000).toISOString().slice(0,10)+'.zip'))})
+ r.points.forEach((p,i)=>{if(p)assert.ok(p.price>0&&(r.pool ? Number(new URL(p.source).searchParams.get('before_timestamp'))===r.anchor+[0,3600,86400,604800][i]+59 : p.source.endsWith(new Date((r.anchor+[0,3600,86400,604800][i])*1000).toISOString().slice(0,10)+'.zip')))})
  }
  const sample=rows.find(r=>r.id==='1915079910357402015')
  assert.deepEqual([1,2,3].map(i=>change(sample,i).toFixed(2)),['-1.38','-6.66','-3.60'])
@@ -40,7 +40,7 @@ test('review trail, directory and unique posts',()=>{
  for(const key of Object.keys(item))assert.deepEqual(match[key],item[key])
  assert.match(item.handle,/^[a-z0-9_]{1,15}$/i)
  assert.ok(item.reference.startsWith('https://'))
- assert.ok(match.points.every(p=>!p||p.source.includes('/'+item.market+'/1m/')))
+ assert.ok(match.points.every(p=>!p||(item.pool ? new URL(p.source).pathname === '/api/v2/networks/solana/pools/'+item.pool+'/ohlcv/minute' && new URL(p.source).searchParams.get('token') === item.mint : p.source.includes('/'+item.market+'/1m/'))))
  }
 })
 import {verifiedWallet} from '../kol-model.mjs'
