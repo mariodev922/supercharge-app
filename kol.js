@@ -1,4 +1,4 @@
-import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=6'
+import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=7'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -26,9 +26,15 @@ function graph(r){
   })
   return s+'</svg>'
 }
+const positionLabels={
+ 'position-disclosed':'Author disclosed a position',
+ 'no-active-position-reported':'Author reported no active position'
+}
 function card(r){
  const base='/?token='+r.mint+'&chain=solana#'
- return '<article id="post-'+r.id+'"><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong>'+esc(r.market)+' · '+esc(r.kind)+'</strong>'+
+ const position=Object.hasOwn(positionLabels,r.positionDisclosure)?positionLabels[r.positionDisclosure]:''
+ const disclosure=position?'<p class="note">'+position+'</p>':''
+ return '<article id="post-'+r.id+'"><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong>'+esc(r.market)+' · '+esc(r.kind)+'</strong>'+disclosure+
  graph(r)+'<div class="stats">'+[1,2,3].map(i=>{
  const v=change(r,i)
  const display=v===null && checkpointStatus(r,i)==='pending'?'Pending':pct(v)

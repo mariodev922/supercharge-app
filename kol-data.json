@@ -73,7 +73,8 @@
         "price": 0.007814,
         "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-02-02.zip"
       }
-    ]
+    ],
+    "positionDisclosure": "position-disclosed"
   },
   {
     "handle": "AltcoinSherpa",
@@ -102,7 +103,8 @@
         "price": 0.036383,
         "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-19.zip"
       }
-    ]
+    ],
+    "positionDisclosure": "position-disclosed"
   },
   {
     "handle": "AltcoinSherpa",
@@ -189,7 +191,8 @@
         "price": 0.028993,
         "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-04.zip"
       }
-    ]
+    ],
+    "positionDisclosure": "no-active-position-reported"
   },
   {
     "handle": "bonk_inu",
@@ -334,7 +337,8 @@
         "price": 1.869e-05,
         "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-05-02.zip"
       }
-    ]
+    ],
+    "positionDisclosure": "position-disclosed"
   },
   {
     "handle": "GetTrumpMemes",
@@ -557,7 +561,8 @@
         "price": 1.98e-05,
         "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-10-03.zip"
       }
-    ]
+    ],
+    "positionDisclosure": "position-disclosed"
   },
   {
     "handle": "Bluntz_Capital",
@@ -586,7 +591,8 @@
         "price": 1.472,
         "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-08-15.zip"
       }
-    ]
+    ],
+    "positionDisclosure": "position-disclosed"
   },
   {
     "handle": "Bluntz_Capital",

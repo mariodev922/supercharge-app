@@ -10,7 +10,7 @@ export function checkpointStatus(row,index,now=Date.now()){
 export function ranks(rows){
   const groups=new Map(),result=[]
   for(const row of [...rows].sort((a,b)=>a.ms-b.ms)){
-    if(row.kind!=='Independent'||!row.reference||!row.id)continue
+    if(row.kind!=='Independent'||row.positionDisclosure==='position-disclosed'||!row.reference||!row.id)continue
     const key=row.handle.toLowerCase()
     if(!groups.has(key))groups.set(key,new Map())
     const tokens=groups.get(key)
