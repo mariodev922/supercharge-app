@@ -121,6 +121,29 @@ async function activity(address){
    }
  }catch{out.textContent='Wallet activity unavailable. Try again later.'}
 }
+function compareToken(posts){
+ const groups=new Map()
+ for(const row of posts){
+   if(row.kind==='Market commentary')continue
+   const key=row.kind+'|'+row.handle.toLowerCase()
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(row)
+ }
+ if(groups.size<2)return ''
+ const sections=[...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([,group])=>{
+   const first=group[0]
+   const cells=[1,2,3].map(i=>{
+     const values=group.map(row=>change(row,i)).filter(Number.isFinite).sort((a,b)=>a-b)
+     const n=values.length,mid=Math.floor(n/2)
+     const median=n?(n%2?values[mid]:(values[mid-1]+values[mid])/2):null
+     return '<td>'+pct(median)+'<br><small>'+n+'/'+group.length+' priced</small></td>'
+   }).join('')
+   return '<section style="margin-top:1rem;overflow-wrap:anywhere"><strong>'+link(first.handle)+'</strong> · '+esc(first.kind)+
+    '<table style="width:100%;table-layout:fixed" aria-label="Median price changes for @'+esc(first.handle)+' '+esc(first.kind)+'"><thead><tr><th>1h</th><th>24h</th><th>7d</th></tr></thead><tbody><tr>'+cells+'</tr></tbody></table>'+
+    '<details><summary>See source posts ('+group.length+')</summary>'+group.map(row=>'<p><a href="#post-'+row.id+'">'+date(row.ms).slice(0,10)+' · '+esc(row.title)+'</a></p>').join('')+'</details></section>'
+ }).join('')
+ return '<article id="token-comparison"><h2>Compare accounts</h2><p>Median token price change after each account’s posts, grouped by post type. Neutral commentary is excluded. Each fraction shows how many posts have prices for that window.</p><p class="note">Posts cover different dates and may overlap. A single post shows one outcome. These figures cannot tell us what followers earned.</p>'+sections+'</article>'
+}
 function tokenReport(mint){
  const posts=rows.filter(row=>row.mint===mint)
  const back='<a href="/kol">← All posts</a>'
@@ -133,7 +156,7 @@ function tokenReport(mint){
  const accounts=new Set(posts.map(row=>row.handle.toLowerCase()))
  $('#feed').innerHTML='<div class="row"><h2>$'+esc(symbol)+'</h2><button id="share">Share report</button></div>'+
    '<p>'+accounts.size+' reviewed '+(accounts.size===1?'account':'accounts')+'</p><code>'+mint+'</code><p>'+back+'</p>'+
-   metrics(posts)+posts.map(card).join('')
+   metrics(posts)+compareToken(posts)+posts.map(card).join('')
  $('#share').onclick=()=>shareReport('$'+symbol)
 }
 
