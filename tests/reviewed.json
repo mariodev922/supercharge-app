@@ -98,5 +98,59 @@
     "kind": "Issuer-linked",
     "mint": "2s9ycNwMgVCB4SWtXmTu14w1ospd88MVYZdHLVEHLdVC",
     "pool": "FVGTd1d9B14Pru6siQvPaHtAp1qmDKjthZgK6aBoU5r9"
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "1779991706794090659",
+    "title": "Bullish WIF follow-up after a rebound from the lows",
+    "reference": "https://dailyhodl.com/2024/04/17/top-analyst-says-solana-based-memecoin-looking-good-amid-crypto-correction-flips-bullish-on-one-ethereum-rival/",
+    "market": "WIFUSDT",
+    "kind": "Independent",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "1821685403600220345",
+    "title": "Bullish WIF outlook with an existing position disclosed",
+    "reference": "https://dailyhodl.com/2024/08/12/top-trader-predicts-massive-rally-for-solana-based-memecoin-says-train-about-to-leave-station/",
+    "market": "WIFUSDT",
+    "kind": "Bullish commentary",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "1839447945621762306",
+    "title": "Discusses a BONK breakout and discloses a portfolio position",
+    "reference": "https://dailyhodl.com/2024/09/28/things-are-about-to-get-silly-with-memecoins-again-says-top-crypto-analyst-here-are-his-leading-picks/",
+    "market": "BONKUSDT",
+    "kind": "Bullish commentary",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "1964826237718921648",
+    "title": "Identifies a potential upside break in PENGU",
+    "reference": "https://dailyhodl.com/2025/09/09/analyst-predicts-bullish-reversals-for-three-under-the-radar-memecoins-says-one-meme-token-leading-the-pack/",
+    "market": "PENGUUSDT",
+    "kind": "Independent",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "2033667406972039447",
+    "title": "Identifies a possible end to SOL accumulation after a breakout",
+    "reference": "https://cointelegraph.com/markets/sol-price-signal-tied-to-previous-142percent-rally-flashes-again-are-the-bulls-back",
+    "market": "SOLUSDT",
+    "kind": "Independent",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "CryptoHayes",
+    "id": "1768087147016339938",
+    "title": "Shares a bullish $10 outlook for WIF",
+    "reference": "https://cointelegraph.com/markets/dogwifhat-price-to-10-arthur-hayes",
+    "market": "WIFUSDT",
+    "kind": "Bullish commentary",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
   }
 ]

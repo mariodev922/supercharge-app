@@ -116,6 +116,6 @@ try{
  }).join('')
  $('#names').innerHTML=names.map(h=>'<option value="'+h+'"></option>').join('')
  $('#picks').innerHTML='<small>Reviewed accounts · </small>'+[...new Set(rows.map(r=>r.handle))].slice(0,4).map(link).join(' ')
- $('#board').innerHTML=ranks(rows).map((r,i)=>'<p>'+(i+1)+'. '+link(r.handle)+' · '+pct(r.score)+' · '+r.n+' tokens</p>').join('')||'<b>No qualifying accounts yet</b>'
+ $('#board').innerHTML=ranks(rows).map((r,i)=>'<p>'+(i+1)+'. '+link(r.handle)+' · '+pct(r.score)+' median · '+r.n+' tokens</p>').join('')||'<b>No qualifying accounts yet</b>'
  render()
 }catch{$('#status').textContent='Unable to load reviewed records. Please refresh.'}
