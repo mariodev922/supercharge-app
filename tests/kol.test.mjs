@@ -92,3 +92,19 @@ test('token lookup groups repeated posts by case-sensitive mint and keeps ticker
  assert.deepEqual(matchingTokens(sample,'Abc'),[first])
  assert.deepEqual(matchingTokens(sample,'@BONK'),[])
 })
+
+import {watchChanges,watchSnapshot,postLookup} from '../kol-model.mjs'
+test('post URLs keep exact IDs and require a supported host',()=>{
+ const id=rows[0].id
+ assert.deepEqual(postLookup('https://x.com/abc/status/'+id+'?s=20'),{handle:'abc',id})
+ for(const v of ['abc','https://x.com/abc','https://example.org/abc/status/'+id])assert.equal(postLookup(v),null)
+})
+test('watch migrations, unread posts and newly measured returns',()=>{
+ const row=rows.find(r=>r.points.every(Boolean))
+ const partial={...row,points:[...row.points.slice(0,2),null,null]}
+ assert.deepEqual(watchChanges([row],[row.id]),[])
+ assert.deepEqual(watchChanges([row],watchSnapshot([partial])),[{id:row.id,fresh:false,windows:[2,3]}])
+ assert.deepEqual(watchChanges([row,row],watchSnapshot([])),[{id:row.id,fresh:true,windows:[]}])
+ assert.deepEqual(watchChanges([row],watchSnapshot([row])),[])
+ assert.deepEqual(watchChanges([{...row,points:[null,...row.points.slice(1)]}],watchSnapshot([partial])),[])
+})

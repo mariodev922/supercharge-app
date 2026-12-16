@@ -1,4 +1,4 @@
-import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=9'
+import {watchSnapshot,watchChanges,postLookup,change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=10'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -41,13 +41,25 @@ function card(r){
  return '<div><small>'+labels[i]+'</small><b style="color:'+(v===null?'inherit':v<0?'#ff9baf':'#67efda')+'">'+display+'</b></div>'
  }).join('')+'</div><div class="row"><a href="https://x.com/'+r.handle+'/status/'+r.id+'">Original X post ↗</a><a href="'+esc(r.reference)+'">Source ↗</a></div>'+
  '<details><summary>Check prices and Solana mint</summary>Baseline minute · '+date(r.anchor*1000)+'<br>'+r.points.map((p,i)=>labels[i]+' · '+(p?'<a href="'+esc(p.source)+'">'+p.price+(r.pool?' USD · GeckoTerminal':' USDT · Binance ZIP')+'</a>':(checkpointStatus(r,i)==='pending'?'Pending':'Unavailable'))).join('<br>')+'<p><code>'+r.mint+'</code></p></details>'+
- '<nav>'+[['riskScanner','Risk scanner'],['holderAnalysis','Holders'],['walletMap','Wallet map']].map(([id,name])=>'<a href="'+base+id+'">'+name+'</a>').join('')+'</nav></article>'
+ '<nav><a href="'+url(r.handle)+'&post='+r.id+'">Post report</a>'+[['riskScanner','Risk scanner'],['holderAnalysis','Holders'],['walletMap','Wallet map']].map(([id,name])=>'<a href="'+base+id+'">'+name+'</a>').join('')+'</nav></article>'
 }
 function watch(){
  $('#watchlist').innerHTML=[...watched.keys()].map(h=>link(h)+'<br>').join('')
  $('#alerts').innerHTML=[...watched].map(([h,ids])=>{
- const n=rows.filter(r=>r.handle.toLowerCase()===h&&!ids.includes(r.id)).length
- return n?'<div>'+link(h)+' · '+n+' new reviewed <button data-read="'+h+'">Mark read</button></div>':''
+ const group=rows.filter(r=>r.handle.toLowerCase()===h)
+ const updates=watchChanges(group,ids)
+ if(!ids.includes('windows-v1')){
+   // Establish a baseline for old watches without acknowledging unread posts.
+   watched.set(h,watchSnapshot(group.filter(r=>ids.includes(r.id))))
+   try{localStorage.setItem(key,JSON.stringify([...watched]))}catch{}
+ }
+ if(!updates.length)return ''
+ return '<details open><summary>@'+h+' · '+updates.length+' updated</summary>'+
+   updates.map(({id,fresh,windows})=>{
+     const post=group.find(r=>r.id===id)
+     return '<p><a href="'+url(h)+'&post='+id+'">'+esc(post.title)+'</a><br>'+
+       (fresh?'New reviewed post':'Returns available · '+windows.map(i=>labels[i]).join(' / '))+'</p>'
+   }).join('')+'<button data-read="'+h+'">Mark read</button></details>'
  }).join('')
 }
 function metrics(group){
@@ -112,6 +124,17 @@ function render(){
  input.value=valid(h)?h:''
  $('#status').textContent=''
  const known=names.find(name=>name.toLowerCase()===h)
+ if(params.has('post')){
+   const id=params.get('post')
+   const posts=known&&/^\d{17,20}$/.test(id)?group.filter(row=>row.id===id):[]
+   const back=known?'<a href="'+url(known)+'">All posts by @'+known+'</a>':'<a href="/kol">All reviewed posts</a>'
+   $('#feed').innerHTML=posts.length?
+     '<div class="row"><h2>Post report</h2><button id="share">Share report</button></div>'+back+posts.map(card).join(''):
+     '<h2>Post outside our reviewed sample</h2><p>We have no record matching both this account and post ID.</p>'+back
+   if(posts.length)$('#share').onclick=()=>shareReport('@'+known+' · post report')
+   watch()
+   return
+ }
  const wallet=group.find(r=>r.wallet?.verified===true&&r.wallet?.proof?.startsWith('https://')&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.wallet.address))?.wallet
  $('#feed').innerHTML=h&&!known?'<h2>No reviewed posts found</h2><p>Coverage is limited. This says nothing about the account’s activity.</p><a href="/kol">All posts</a>':
  (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div><p>Wallet · '+(wallet?'<a href="'+esc(wallet.proof)+'">'+wallet.address+' ↗</a><br><button id="activity">Check recent activity</button><span id="transactions" role="status"></span>':'No verified public link on file')+'</p><a href="/kol">← All posts</a>'+(group.length?metrics(group)+rankingEvidence(h):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
@@ -128,7 +151,7 @@ async function shareReport(label){
 function update(h,remove){
  const next=new Map(watched)
  if(remove)next.delete(h)
- else next.set(h,rows.filter(r=>r.handle.toLowerCase()===h).map(r=>r.id))
+ else next.set(h,watchSnapshot(rows.filter(r=>r.handle.toLowerCase()===h)))
  try{localStorage.setItem(key,JSON.stringify([...next]))}catch{$('#status').textContent='Browser storage unavailable.';return}
  watched=next
  render()
@@ -137,6 +160,8 @@ $('#alerts').onclick=e=>{if(e.target.dataset.read)update(e.target.dataset.read,f
 $('form').onsubmit=e=>{
  e.preventDefault()
  const value=input.value.trim()
+ const post=postLookup(value)
+ if(post){location.assign(url(post.handle)+'&post='+post.id);return}
  const tokens=matchingTokens(rows,value)
  if(tokens.length===1){
    location.assign('/kol?mint='+tokens[0].mint)
@@ -186,4 +211,11 @@ try{
    '<div><dt>Win rate</dt><dd>'+rate(r.rate)+' ('+r.wins+'/'+r.n+')</dd></div></dl></div>'
  ).join('')||'<b>No qualifying accounts yet</b>'
  render()
+ window.addEventListener('storage',event=>{
+   if(event.key!==key)return
+   try{watched=new Map(JSON.parse(event.newValue||'[]').filter(([h,v])=>valid(h)&&Array.isArray(v)))}catch{return}
+   watch()
+   const button=$('#follow')
+   if(button)button.textContent=watched.has((new URLSearchParams(location.search).get('x')||'').toLowerCase())?'Unwatch':'Watch'
+ })
 }catch{$('#status').textContent='Unable to load reviewed records. Please refresh.'}
