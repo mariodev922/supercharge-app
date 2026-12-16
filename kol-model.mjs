@@ -1,3 +1,16 @@
+export function tokenSymbol(row){
+  return row.market.split('/')[0].trim().replace(/USDT$/,'')
+}
+
+export function matchingTokens(rows,value){
+  const symbol=value.replace(/^\$/,'').toUpperCase()
+  const tokens=new Map()
+  for(const row of rows){
+    if(row.mint===value||tokenSymbol(row)===symbol)tokens.set(row.mint,row)
+  }
+  return [...tokens.values()]
+}
+
 export function searchHandle(input){
   const value=input.trim()
   const handle=/^@?([a-z0-9_]{1,15})$/i.exec(value)
