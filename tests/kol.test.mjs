@@ -108,3 +108,10 @@ test('watch migrations, unread posts and newly measured returns',()=>{
  assert.deepEqual(watchChanges([row],watchSnapshot([row])),[])
  assert.deepEqual(watchChanges([{...row,points:[null,...row.points.slice(1)]}],watchSnapshot([partial])),[])
 })
+
+test('neutral market observations cannot trigger repeated decline flags or rankings',()=>{
+ const neutral=rows.filter(r=>r.kind==='Market commentary')
+ assert.ok(neutral.length>=2)
+ assert.deepEqual(repeats(neutral),[])
+ assert.deepEqual(ranks(neutral),[])
+})

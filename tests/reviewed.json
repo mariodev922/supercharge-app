@@ -212,5 +212,50 @@
     "market": "SOLUSDT",
     "kind": "Independent",
     "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "alicharts",
+    "id": "2110670064345071656",
+    "title": "Discusses a conditional SOL rebound after a daily indicator signal",
+    "reference": "https://crypto.news/these-4-altcoins-flash-buy-signals-buy-the-dip/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "alicharts",
+    "id": "2077271441914134643",
+    "title": "Highlights a bullish SOL SuperTrend reversal",
+    "reference": "https://crypto.news/solana-price-prediction-will-sol-reclaim-80-next/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "TehLamboX",
+    "id": "2068965823147065712",
+    "title": "Points to bullish divergence on the weekly SOL chart",
+    "reference": "https://crypto.news/solana-price-rebounds-on-morgan-stanley-etf-update-as-75-test-looms/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "alicharts",
+    "id": "2068815473446121865",
+    "title": "Identifies overhead resistance on SOL",
+    "reference": "https://crypto.news/solana-price-rebounds-on-morgan-stanley-etf-update-as-75-test-looms/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "alicharts",
+    "id": "2055061847645249643",
+    "title": "Maps the SOL trading channel and pivot level",
+    "reference": "https://crypto.news/solana-bulls-face-98-test-as-117-target-comes-into-view/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112"
   }
 ]

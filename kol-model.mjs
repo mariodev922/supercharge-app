@@ -60,6 +60,7 @@ function summarizeReturns(sample){
 export function repeats(rows){
   const byMint=new Map()
   for(const r of rows){
+    if(r.kind==="Market commentary")continue
     const key=r.handle.toLowerCase()+':'+r.mint
     if(!byMint.has(key))byMint.set(key,new Map())
     byMint.get(key).set(r.id,r)
