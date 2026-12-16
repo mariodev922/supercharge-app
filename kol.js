@@ -125,6 +125,8 @@ try{
  }).join('')
  $('#names').innerHTML=names.map(h=>'<option value="'+h+'"></option>').join('')
  $('#picks').innerHTML='<small>Reviewed accounts · </small>'+[...new Set(rows.map(r=>r.handle))].slice(0,4).map(link).join(' ')
+ $('#price-coverage').innerHTML='<table aria-label="Reviewed posts with a measured return"><thead><tr><th scope="col">Window</th><th scope="col">Posts priced</th></tr></thead><tbody>'+
+ [1,2,3].map(i=>'<tr><th scope="row">'+labels[i]+'</th><td>'+summary(rows,i).n+' / '+rows.length+'</td></tr>').join('')+'</tbody></table>'
  leaderboard=ranks(rows)
  $('#board').innerHTML=leaderboard.map((r,i)=>
    '<div class="rank-entry"><h3>'+(i+1)+'. '+link(r.handle)+'</h3><span>'+r.n+' tokens</span>'+
