@@ -1,6 +1,8 @@
+import datetime as dt
 import importlib.util
 import json
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -37,6 +39,43 @@ class DexPricingTest(unittest.TestCase):
     def test_rejects_pool_without_reviewed_mint(self):
         with self.assertRaisesRegex(ValueError, 'absent from pool'):
             self.quote([], 'unrelated')
+
+
+class RefreshPricingTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root/'tests').mkdir()
+        self.review = self.root/'tests/reviewed.json'
+        self.output = self.root/'kol-data.json'
+        self.record = dict(id='2015928993430540444', mint=MINT, pool=POOL, market='BONK / SOL')
+        self.review.write_text(json.dumps([self.record]))
+        self.baseline = dict(price=1.0, source='baseline')
+        self.output.write_text(json.dumps([dict(self.record, anchor=MINUTE, points=[self.baseline,None,None,None])]))
+        self.clock = dt.datetime.fromtimestamp(MINUTE+3660, dt.timezone.utc)
+
+    def test_refresh_preserves_baseline_and_fetches_only_mature_missing_checkpoint(self):
+        followup = dict(price=1.2, source='followup')
+        with patch.object(pricing, 'root', self.root), patch.object(pricing, 'dex_point', return_value=followup) as fetch:
+            pricing.build(self.clock)
+            fetch.assert_called_once_with(POOL, MINT, MINUTE+3600)
+        self.assertEqual(json.loads(self.output.read_text())[0]['points'], [self.baseline,followup,None,None])
+
+    def test_changed_pool_invalidates_carryover(self):
+        updated = dict(self.record, pool=MINT)
+        self.review.write_text(json.dumps([updated]))
+        with patch.object(pricing, 'root', self.root), patch.object(pricing, 'dex_point', return_value=None) as fetch:
+            pricing.build(self.clock)
+            self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(json.loads(self.output.read_text())[0]['points'], [None]*4)
+
+    def test_failed_refresh_keeps_existing_dataset(self):
+        previous = self.output.read_bytes()
+        with patch.object(pricing, 'root', self.root), patch.object(pricing, 'dex_point', side_effect=OSError):
+            with self.assertRaises(OSError):
+                pricing.build(self.clock)
+        self.assertEqual(self.output.read_bytes(), previous)
 
 
 if __name__ == '__main__':

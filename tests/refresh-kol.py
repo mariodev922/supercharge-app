@@ -1,5 +1,5 @@
-"""Rebuild after reviewing posts, conflicts, mints and spot market mappings."""
-import csv, datetime as dt, hashlib, io, json, pathlib, re, urllib.error, urllib.parse, urllib.request, zipfile
+"""Refresh missing price checkpoints for reviewed posts."""
+import csv, datetime as dt, hashlib, io, json, pathlib, re, tempfile, urllib.error, urllib.parse, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from math import isfinite
 from time import sleep
@@ -24,7 +24,12 @@ def get(url):
 def archive(key):
     market,day=key
     url=f'https://data.binance.vision/data/spot/daily/klines/{market}/1m/{market}-1m-{day}.zip'
-    data=get(url)
+    try:
+        data=get(url)
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        return key,({},url)
     if hashlib.sha256(data).hexdigest()!=get(url+'.CHECKSUM').decode().split()[0]:
         raise ValueError('Checksum mismatch')
     with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -52,44 +57,55 @@ def dex_point(pool, mint, timestamp):
             return dict(price=opening, source=url)
     return None
 
-def build():
+def build(now=None):
+    now = dt.datetime.now(dt.timezone.utc) if now is None else now
     records=json.loads((root/'tests/reviewed.json').read_text())
+    output=root/'kol-data.json'
+    previous={}
+    if output.exists():
+        previous={row['id']:row for row in json.loads(output.read_text())}
     keys=set()
+    pending_archives=[]
     dex_cache={}
     for r in records:
         r['ms']=(int(r['id'])>>22)+1288834974657
         r['anchor']=(r['ms']//60000+1)*60
-        r['points']=[]
-        for h in (0,1,24,168):
+        cached=previous.get(r['id'],{})
+        same_market=all(cached.get(field)==r.get(field) for field in ('mint','pool','market','anchor'))
+        r['points']=list(cached['points']) if same_market else [None]*4
+        for index,h in enumerate((0,1,24,168)):
             t=r['anchor']+h*3600
-            if t+60 > dt.datetime.now(dt.timezone.utc).timestamp():
-                r['points'].append(None)
+            if r['points'][index] is not None or t+60 > now.timestamp():
                 continue
             if 'pool' in r:
                 key=(r['pool'],r['mint'],t)
                 if key not in dex_cache:
                     dex_cache[key]=dex_point(*key)
-                r['points'].append(dex_cache[key])
+                r['points'][index]=dex_cache[key]
                 continue
             day=dt.datetime.fromtimestamp(t,dt.timezone.utc).date().isoformat()
-            if r['market']=='TRUMPUSDT' and date_before_listing(t):
-                r['points'].append(None)
+            # Daily spot archives cannot contain today's complete UTC session yet.
+            if day >= now.date().isoformat() or r['market']=='TRUMPUSDT' and date_before_listing(t):
                 continue
             key=(r['market'],day)
             keys.add(key)
-            r['points'].append((key,t))
+            pending_archives.append((r,index,key,t))
     with ThreadPoolExecutor(5) as pool:
         archives=dict(pool.map(archive,sorted(keys)))
-    for r in records:
-        if 'pool' in r:
-            continue
-        for i,p in enumerate(r['points']):
-            if p:
-                key,t=p
-                quotes,url=archives[key]
-                price=quotes.get(t*(1000000 if key[1]>='2025-01-01' else 1000))
-                r['points'][i]=dict(price=price,source=url) if price else None
-    (root/'kol-data.json').write_text(json.dumps(sorted(records,key=lambda r:-r['ms']),indent=2)+'\n')
+    for row,index,key,t in pending_archives:
+        quotes,url=archives[key]
+        price=quotes.get(t*(1000000 if key[1]>='2025-01-01' else 1000))
+        if price and isfinite(price) and price > 0:
+            row['points'][index]=dict(price=price,source=url)
+    result=json.dumps(sorted(records,key=lambda row:-row['ms']),indent=2)+'\n'
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=root, delete=False) as temp:
+        temporary=pathlib.Path(temp.name)
+        try:
+            temp.write(result)
+            temp.close()
+            temporary.replace(output)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 if __name__=='__main__':
     build()
