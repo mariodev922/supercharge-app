@@ -14,11 +14,12 @@ export function ranks(rows){
     const key=row.handle.toLowerCase()
     if(!groups.has(key))groups.set(key,new Map())
     const tokens=groups.get(key)
-    if(!tokens.has(row.mint))tokens.set(row.mint,change(row,2))
+    if(!tokens.has(row.mint))tokens.set(row.mint,row)
   }
   for(const [handle,tokens] of groups){
-    const v=[...tokens.values()].filter(Number.isFinite).sort((a,b)=>a-b),n=v.length
-    if(n>=3)result.push({handle,...summarizeReturns(v),score:(v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2})
+    const posts=[...tokens.values()].filter(row=>Number.isFinite(change(row,2)))
+    const v=posts.map(row=>change(row,2)).sort((a,b)=>a-b),n=v.length
+    if(n>=3)result.push({handle,posts,...summarizeReturns(v),score:(v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2})
   }
   return result.sort((a,b)=>b.score-a.score)
 }

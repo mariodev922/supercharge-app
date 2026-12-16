@@ -1,4 +1,4 @@
-import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=4'
+import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=5'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -8,7 +8,7 @@ const rate=v=>v===null?'—':v.toFixed(2)+'%'
 const date=ms=>new Date(ms).toISOString().slice(0,19).replace('T',' ')+' UTC'
 const labels=['Start','1h','24h','7d']
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-let names=[],rows=[],watched=new Map()
+let names=[],rows=[],watched=new Map(),leaderboard=[]
 try{watched=new Map(JSON.parse(localStorage.getItem(key)||'[]').filter(([h,v])=>valid(h)&&Array.isArray(v)))}catch{}
 function graph(r){
   const vs=labels.map((_,i)=>change(r,i))
@@ -28,7 +28,7 @@ function graph(r){
 }
 function card(r){
  const base='/?token='+r.mint+'&chain=solana#'
- return '<article><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong>'+esc(r.market)+' · '+esc(r.kind)+'</strong>'+
+ return '<article id="post-'+r.id+'"><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong>'+esc(r.market)+' · '+esc(r.kind)+'</strong>'+
  graph(r)+'<div class="stats">'+[1,2,3].map(i=>{
  const v=change(r,i)
  const display=v===null && checkpointStatus(r,i)==='pending'?'Pending':pct(v)
@@ -51,6 +51,14 @@ function metrics(group){
  }).join('')
  return '<article><strong>POST OUTCOMES</strong><h2>'+group.length+' reviewed '+(group.length===1?'post':'posts')+'</h2><table><thead><tr><th>After</th><th>Up / priced</th><th>Win rate</th><th>Avg. change</th></tr></thead><tbody>'+windows+'</tbody></table><p>Win rate is the share of priced posts followed by a gain. Average change weights every priced post equally. Flat prices count as non-wins. Repeats can overlap.</p>'+
  repeats(group).map(r=>'<p class="note">'+esc(r.market)+' fell over 24h after '+r.negative+' of '+r.total+' priced posts about this token. This does not establish cause.</p>').join('')+'</article>'
+}
+function rankingEvidence(handle){
+ const ranking=leaderboard.find(entry=>entry.handle===handle)
+ if(!ranking)return ''
+ return '<details><summary>Posts counted in the 24h ranking · '+ranking.n+'</summary>'+
+ '<table><thead><tr><th scope="col">Market and post date</th><th scope="col">24h return</th></tr></thead><tbody>'+
+ ranking.posts.map(row=>'<tr><th scope="row"><a href="#post-'+row.id+'">'+esc(row.market)+' · '+date(row.ms).slice(0,10)+'</a></th>'+
+ '<td>'+pct(change(row,2))+'</td></tr>').join('')+'</tbody></table></details>'
 }
 async function activity(address){
  const out=$('#transactions')
@@ -77,7 +85,7 @@ function render(){
  const known=names.find(name=>name.toLowerCase()===h)
  const wallet=group.find(r=>r.wallet?.verified===true&&r.wallet?.proof?.startsWith('https://')&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.wallet.address))?.wallet
  $('#feed').innerHTML=h&&!known?'<h2>No reviewed posts found</h2><p>Coverage is limited. This says nothing about the account’s activity.</p><a href="/kol">All posts</a>':
- (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div><p>Wallet · '+(wallet?'<a href="'+esc(wallet.proof)+'">'+wallet.address+' ↗</a><br><button id="activity">Check recent activity</button><span id="transactions" role="status"></span>':'No verified public link on file')+'</p><a href="/kol">← All posts</a>'+(group.length?metrics(group):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
+ (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div><p>Wallet · '+(wallet?'<a href="'+esc(wallet.proof)+'">'+wallet.address+' ↗</a><br><button id="activity">Check recent activity</button><span id="transactions" role="status"></span>':'No verified public link on file')+'</p><a href="/kol">← All posts</a>'+(group.length?metrics(group)+rankingEvidence(h):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
  if($('#activity'))$('#activity').onclick=()=>activity(wallet.address)
  if($('#follow'))$('#follow').onclick=()=>update(h,watched.has(h))
  if($('#share'))$('#share').onclick=async()=>{
@@ -117,7 +125,8 @@ try{
  }).join('')
  $('#names').innerHTML=names.map(h=>'<option value="'+h+'"></option>').join('')
  $('#picks').innerHTML='<small>Reviewed accounts · </small>'+[...new Set(rows.map(r=>r.handle))].slice(0,4).map(link).join(' ')
- $('#board').innerHTML=ranks(rows).map((r,i)=>
+ leaderboard=ranks(rows)
+ $('#board').innerHTML=leaderboard.map((r,i)=>
    '<div class="rank-entry"><h3>'+(i+1)+'. '+link(r.handle)+'</h3><span>'+r.n+' tokens</span>'+
    '<dl><div><dt>Median</dt><dd>'+pct(r.score)+'</dd></div>'+
    '<div><dt>Average</dt><dd>'+pct(r.mean)+'</dd></div>'+
