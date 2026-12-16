@@ -311,5 +311,50 @@
     "market": "SOLUSDT",
     "kind": "Bullish commentary",
     "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "alicharts",
+    "id": "2102150990908584190",
+    "title": "Projects a potential PENGU rally using a price channel",
+    "reference": "https://crypto.news/why-is-pengu-price-down-after-weekly-rally/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "alicharts",
+    "id": "2103019813765259538",
+    "title": "Encourages buying a PENGU dip and compares the chart with PEPE",
+    "reference": "https://crypto.news/why-is-pengu-price-down-after-weekly-rally/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "CryptoPatel",
+    "id": "2102978835532972043",
+    "title": "Outlines conditional upside targets after a PENGU breakout and retest",
+    "reference": "https://crypto.news/why-is-pengu-price-down-after-weekly-rally/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "pudgypenguins",
+    "id": "1900180241785745828",
+    "title": "Announces PENGU trading on Robinhood in the US",
+    "reference": "https://crypto.news/pudgy-penguins-crypto-rises-more-than-10-after-robinhood-listing/",
+    "market": "PENGUUSDT",
+    "kind": "Issuer-linked",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "lookonchain",
+    "id": "1871517121454501929",
+    "title": "Reports activity by a PENGU airdrop recipient",
+    "reference": "https://crypto.news/santa-delivers-as-pengu-jasmy-iota-and-algorand-prices-surge/",
+    "market": "PENGUUSDT",
+    "kind": "Market commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
   }
 ]

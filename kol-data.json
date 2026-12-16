@@ -163,6 +163,93 @@
     ]
   },
   {
+    "handle": "alicharts",
+    "id": "2103019813765259538",
+    "title": "Encourages buying a PENGU dip and compares the chart with PEPE",
+    "reference": "https://crypto.news/why-is-pengu-price-down-after-weekly-rally/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1790233970477,
+    "anchor": 1790233980,
+    "points": [
+      {
+        "price": 0.009855,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-24.zip"
+      },
+      {
+        "price": 0.010007,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-24.zip"
+      },
+      {
+        "price": 0.009487,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-25.zip"
+      },
+      {
+        "price": 0.009823,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-10-01.zip"
+      }
+    ]
+  },
+  {
+    "handle": "CryptoPatel",
+    "id": "2102978835532972043",
+    "title": "Outlines conditional upside targets after a PENGU breakout and retest",
+    "reference": "https://crypto.news/why-is-pengu-price-down-after-weekly-rally/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1790224200505,
+    "anchor": 1790224260,
+    "points": [
+      {
+        "price": 0.009696,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-24.zip"
+      },
+      {
+        "price": 0.010013,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-24.zip"
+      },
+      {
+        "price": 0.00965,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-25.zip"
+      },
+      {
+        "price": 0.009921,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-10-01.zip"
+      }
+    ]
+  },
+  {
+    "handle": "alicharts",
+    "id": "2102150990908584190",
+    "title": "Projects a potential PENGU rally using a price channel",
+    "reference": "https://crypto.news/why-is-pengu-price-down-after-weekly-rally/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1790026826966,
+    "anchor": 1790026860,
+    "points": [
+      {
+        "price": 0.008699,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-21.zip"
+      },
+      {
+        "price": 0.0088,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-21.zip"
+      },
+      {
+        "price": 0.010106,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-22.zip"
+      },
+      {
+        "price": 0.009357,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-09-28.zip"
+      }
+    ]
+  },
+  {
     "handle": "CryptosBatman",
     "id": "2094461772874793055",
     "title": "Outlines potential SOL upside if a support retest holds",
@@ -718,6 +805,35 @@
     ]
   },
   {
+    "handle": "pudgypenguins",
+    "id": "1900180241785745828",
+    "title": "Announces PENGU trading on Robinhood in the US",
+    "reference": "https://crypto.news/pudgy-penguins-crypto-rises-more-than-10-after-robinhood-listing/",
+    "market": "PENGUUSDT",
+    "kind": "Issuer-linked",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1741873247940,
+    "anchor": 1741873260,
+    "points": [
+      {
+        "price": 0.006046,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-03-13.zip"
+      },
+      {
+        "price": 0.006157,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-03-13.zip"
+      },
+      {
+        "price": 0.006337,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-03-14.zip"
+      },
+      {
+        "price": 0.006835,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-03-20.zip"
+      }
+    ]
+  },
+  {
     "handle": "realDonaldTrump",
     "id": "1880446012168249386",
     "title": "Official token launch promotion",
@@ -792,6 +908,35 @@
       {
         "price": 2.992e-05,
         "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-01-01.zip"
+      }
+    ]
+  },
+  {
+    "handle": "lookonchain",
+    "id": "1871517121454501929",
+    "title": "Reports activity by a PENGU airdrop recipient",
+    "reference": "https://crypto.news/santa-delivers-as-pengu-jasmy-iota-and-algorand-prices-surge/",
+    "market": "PENGUUSDT",
+    "kind": "Market commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1735039427518,
+    "anchor": 1735039440,
+    "points": [
+      {
+        "price": 0.033929,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2024-12-24.zip"
+      },
+      {
+        "price": 0.03669,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2024-12-24.zip"
+      },
+      {
+        "price": 0.035257,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2024-12-25.zip"
+      },
+      {
+        "price": 0.030404,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2024-12-31.zip"
       }
     ]
   },
