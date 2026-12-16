@@ -1,7 +1,7 @@
 """Build a review queue from authorised public RSS, HTML or JSON exports.
 
 Run python tests/collect-kol.py files-or-directories... > candidates.json outside the publish tree.
-For X API search exports request expansions=author_id, user.fields=protected
+For X API search exports request expansions=author_id, user.fields=protected,withheld
 and tweet.fields=author_id,referenced_tweets,withheld. Save each response page
 as a separate JSON file. Review attribution, conflicts, context, mint and market
 before adding a candidate to reviewed.json.
@@ -23,23 +23,39 @@ LINK = re.compile(
 
 
 def public_api_posts(payload):
-    users = {
-        user['id']: user['username']
-        for user in payload.get('includes', {}).get('users', [])
-        if user.get('protected') is False and isinstance(user.get('id'), str)
-        and isinstance(user.get('username'), str)
-    }
-    for post in payload.get('data') or []:
-        handle = users.get(post.get('author_id'))
-        post_id = post.get('id')
-        if not handle or not HANDLE.fullmatch(handle) or not isinstance(post_id, str):
+    includes = payload.get('includes')
+    if not isinstance(includes, dict) or not isinstance(includes.get('users'), list):
+        return
+    users = {}
+    for user in includes['users']:
+        if not isinstance(user, dict) or not isinstance(user.get('id'), str):
             continue
-        if post.get('withheld') or any(
-            reference.get('type') == 'retweeted'
-            for reference in post.get('referenced_tweets', [])
+        uid, name = user['id'], user.get('username')
+        if not uid or not isinstance(name, str) or not HANDLE.fullmatch(name) or (
+            user.get('protected') is not False or user.get('withheld')
+        ):
+            users[uid] = None
+        elif uid not in users:
+            users[uid] = name
+        elif (users[uid] or '').lower() != name.lower():
+            users[uid] = None
+
+    data = payload.get('data')
+    if isinstance(data, dict):
+        data = [data]
+    for post in data if isinstance(data, list) else []:
+        if not isinstance(post, dict) or not isinstance(post.get('author_id'), str):
+            continue
+        refs = post.get('referenced_tweets', [])
+        if post.get('withheld') or not isinstance(refs, list) or any(
+            not isinstance(ref, dict) or ref.get('type') not in ('quoted', 'replied_to')
+            for ref in refs
         ):
             continue
-        yield handle, post_id
+        handle = users.get(post['author_id'])
+        post_id = post.get('id')
+        if handle and isinstance(post_id, str) and POST_ID.fullmatch(post_id):
+            yield handle, post_id
 
 
 def exported_posts(blob):
@@ -47,7 +63,14 @@ def exported_posts(blob):
         payload = json.loads(blob)
     except json.JSONDecodeError:
         payload = None
-    if isinstance(payload, dict) and ('includes' in payload or ('data' in payload and 'meta' in payload)):
+    data = payload.get('data') if isinstance(payload, dict) else None
+    rows = data if isinstance(data, list) else [data]
+    if isinstance(payload, dict) and ('includes' in payload or (
+        'data' in payload and ('meta' in payload or any(
+            isinstance(row, dict) and ('author_id' in row or 'text' in row)
+            for row in rows
+        ))
+    )):
         # Structured X pages use author metadata only, including when no public author matches.
         yield from public_api_posts(payload)
         return
