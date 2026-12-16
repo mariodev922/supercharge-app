@@ -1,3 +1,15 @@
+export function searchHandle(input){
+  const value=input.trim()
+  const handle=/^@?([a-z0-9_]{1,15})$/i.exec(value)
+  if(handle)return handle[1]
+  try{
+    const url=new URL(value)
+    if(url.protocol!=='https:'||url.port||url.username||url.password||
+       !/^(?:(?:www|mobile)\.)?(?:x|twitter)\.com$/i.test(url.hostname))return null
+    if(/^\/i\//i.test(url.pathname))return null
+    return /^\/([a-z0-9_]{1,15})(?:\/status\/[0-9]{17,20})?\/?$/i.exec(url.pathname)?.[1]??null
+  }catch{return null}
+}
 export function change(row,i){
   const a=row.points[0]?.price,b=row.points[i]?.price
   return [a,b].every(x=>Number.isFinite(x)&&x>0)?100*(b/a-1):null
