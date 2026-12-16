@@ -1,4 +1,4 @@
-import {watchSnapshot,watchChanges,postLookup,change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=10'
+import {watchSnapshot,watchChanges,postLookup,change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=11'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -63,11 +63,14 @@ function watch(){
  }).join('')
 }
 function metrics(group){
+ const measured=group.filter(r=>r.kind!=='Market commentary')
+ const note=group.length===measured.length?'':'<p class="note">Neutral market commentary stays in the history but is excluded from these calculations. '+measured.length+' posts remain.</p>'
+
  const windows=[1,2,3].map(i=>{
-   const {n,wins,rate:winRate,mean}=summary(group,i)
+   const {n,wins,rate:winRate,mean}=summary(measured,i)
    return '<tr><td>'+labels[i]+'</td><td>'+(n?wins+'/'+n:'—')+'</td><td>'+rate(winRate)+'</td><td>'+pct(mean)+'</td></tr>'
  }).join('')
- return '<article><strong>POST OUTCOMES</strong><h2>'+group.length+' reviewed '+(group.length===1?'post':'posts')+'</h2><table><thead><tr><th>After</th><th>Up / priced</th><th>Win rate</th><th>Avg. change</th></tr></thead><tbody>'+windows+'</tbody></table><p>Win rate is the share of priced posts followed by a gain. Average change weights every priced post equally. Flat prices count as non-wins. Repeats can overlap.</p>'+
+ return '<article><strong>POST OUTCOMES</strong><h2>'+group.length+' reviewed '+(group.length===1?'post':'posts')+'</h2>'+note+'<table><thead><tr><th>After</th><th>Up / priced</th><th>Win rate</th><th>Avg. change</th></tr></thead><tbody>'+windows+'</tbody></table><p>Win rate is the share of priced posts followed by a gain. Average change weights every priced post equally. Flat prices count as non-wins. Repeats can overlap.</p>'+
  repeats(group).map(r=>'<p class="note">'+link(r.handle)+' · '+esc(r.market)+' fell over 24h after '+r.negative+' of '+r.total+' priced posts about this token. This does not establish cause.</p>').join('')+'</article>'
 }
 function rankingEvidence(handle){

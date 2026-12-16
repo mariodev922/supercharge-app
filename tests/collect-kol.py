@@ -1,6 +1,6 @@
 """Build a review queue from authorised public RSS, HTML or JSON exports.
 
-Run python tests/collect-kol.py files... > candidates.json outside the publish tree.
+Run python tests/collect-kol.py files-or-directories... > candidates.json outside the publish tree.
 For X API search exports request expansions=author_id, user.fields=protected
 and tweet.fields=author_id,referenced_tweets,withheld. Save each response page
 as a separate JSON file. Review attribution, conflicts, context, mint and market
@@ -61,15 +61,27 @@ def collect(paths):
     handles = {handle.lower() for source in directory for handle in source['handles']}
     handles.update(row['handle'].lower() for row in reviewed)
     candidates = {}
+    authors = {}
     for path in paths:
         for handle, post_id in exported_posts(path.read_text(encoding='utf-8-sig')):
+            authors.setdefault(post_id,set()).add(handle.lower())
             if post_id not in known and handle.lower() in handles and POST_ID.fullmatch(post_id):
                 candidates.setdefault(post_id, {
                     'source': path.name, 'post': f'https://x.com/{handle}/status/{post_id}',
                     'reviewRequired': True,
                 })
-    return list(candidates.values())
+    # A URL is a lead only. Suppress conflicting author assignments even
+    # when one of the two handles is outside the tracked directory.
+    return [candidate for pid,candidate in candidates.items() if len(authors[pid])==1]
 
 
 if __name__ == '__main__':
-    print(json.dumps(collect(map(Path, sys.argv[1:])), indent=2))
+    def inputs():
+        for path in map(Path, sys.argv[1:]):
+            if path.is_dir():
+                for item in sorted(path.rglob('*')):
+                    if item.is_file() and not item.is_symlink() and item.suffix.lower() in {'.json','.rss','.xml','.html','.htm'}:
+                        yield item
+            else:
+                yield path
+    print(json.dumps(collect(inputs()), indent=2))

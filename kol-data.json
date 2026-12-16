@@ -18,6 +18,151 @@
     ]
   },
   {
+    "handle": "alicharts",
+    "id": "2110670064345071656",
+    "title": "Discusses a conditional SOL rebound after a daily indicator signal",
+    "reference": "https://crypto.news/these-4-altcoins-flash-buy-signals-buy-the-dip/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1792057932350,
+    "anchor": 1792057980,
+    "points": [
+      {
+        "price": 103.24,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-15.zip"
+      },
+      {
+        "price": 102.26,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-15.zip"
+      },
+      {
+        "price": 106.49,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-16.zip"
+      },
+      {
+        "price": 104.07,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-10-22.zip"
+      }
+    ]
+  },
+  {
+    "handle": "alicharts",
+    "id": "2077271441914134643",
+    "title": "Highlights a bullish SOL SuperTrend reversal",
+    "reference": "https://crypto.news/solana-price-prediction-will-sol-reclaim-80-next/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1784095080246,
+    "anchor": 1784095140,
+    "points": [
+      {
+        "price": 78.27,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-07-15.zip"
+      },
+      {
+        "price": 78.02,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-07-15.zip"
+      },
+      {
+        "price": 77.5,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-07-16.zip"
+      },
+      {
+        "price": 77.5,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-07-22.zip"
+      }
+    ]
+  },
+  {
+    "handle": "TehLamboX",
+    "id": "2068965823147065712",
+    "title": "Points to bullish divergence on the weekly SOL chart",
+    "reference": "https://crypto.news/solana-price-rebounds-on-morgan-stanley-etf-update-as-75-test-looms/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1782114866421,
+    "anchor": 1782114900,
+    "points": [
+      {
+        "price": 74.08,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-06-22.zip"
+      },
+      {
+        "price": 73.89,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-06-22.zip"
+      },
+      {
+        "price": 70.14,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-06-23.zip"
+      },
+      {
+        "price": 72.78,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-06-29.zip"
+      }
+    ]
+  },
+  {
+    "handle": "alicharts",
+    "id": "2068815473446121865",
+    "title": "Identifies overhead resistance on SOL",
+    "reference": "https://crypto.news/solana-price-rebounds-on-morgan-stanley-etf-update-as-75-test-looms/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1782079020259,
+    "anchor": 1782079080,
+    "points": [
+      {
+        "price": 73.13,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-06-21.zip"
+      },
+      {
+        "price": 73.11,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-06-21.zip"
+      },
+      {
+        "price": 72.72,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-06-22.zip"
+      },
+      {
+        "price": 70.41,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-06-28.zip"
+      }
+    ]
+  },
+  {
+    "handle": "alicharts",
+    "id": "2055061847645249643",
+    "title": "Maps the SOL trading channel and pivot level",
+    "reference": "https://crypto.news/solana-bulls-face-98-test-as-117-target-comes-into-view/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1778799900338,
+    "anchor": 1778799960,
+    "points": [
+      {
+        "price": 92.56,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-05-14.zip"
+      },
+      {
+        "price": 92.16,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-05-15.zip"
+      },
+      {
+        "price": 89.32,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-05-15.zip"
+      },
+      {
+        "price": 87.25,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-05-21.zip"
+      }
+    ]
+  },
+  {
     "handle": "Bluntz_Capital",
     "id": "2033667406972039447",
     "title": "Identifies a possible end to SOL accumulation after a breakout",
@@ -54,6 +199,7 @@
     "market": "PENGUUSDT",
     "kind": "Bullish commentary",
     "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "positionDisclosure": "position-disclosed",
     "ms": 1769469900840,
     "anchor": 1769469960,
     "points": [
@@ -73,8 +219,7 @@
         "price": 0.007814,
         "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-02-02.zip"
       }
-    ],
-    "positionDisclosure": "position-disclosed"
+    ]
   },
   {
     "handle": "AltcoinSherpa",
@@ -84,6 +229,7 @@
     "market": "PENGUUSDT",
     "kind": "Bullish commentary",
     "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "positionDisclosure": "position-disclosed",
     "ms": 1757681260648,
     "anchor": 1757681280,
     "points": [
@@ -103,8 +249,7 @@
         "price": 0.036383,
         "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-19.zip"
       }
-    ],
-    "positionDisclosure": "position-disclosed"
+    ]
   },
   {
     "handle": "AltcoinSherpa",
@@ -172,6 +317,7 @@
     "market": "PENGUUSDT",
     "kind": "Independent",
     "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "positionDisclosure": "no-active-position-reported",
     "ms": 1756391604338,
     "anchor": 1756391640,
     "points": [
@@ -191,8 +337,7 @@
         "price": 0.028993,
         "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-04.zip"
       }
-    ],
-    "positionDisclosure": "no-active-position-reported"
+    ]
   },
   {
     "handle": "bonk_inu",
@@ -318,6 +463,7 @@
     "market": "BONKUSDT",
     "kind": "Bullish commentary",
     "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "positionDisclosure": "position-disclosed",
     "ms": 1745623992343,
     "anchor": 1745624040,
     "points": [
@@ -337,8 +483,7 @@
         "price": 1.869e-05,
         "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-05-02.zip"
       }
-    ],
-    "positionDisclosure": "position-disclosed"
+    ]
   },
   {
     "handle": "GetTrumpMemes",
@@ -542,6 +687,7 @@
     "market": "BONKUSDT",
     "kind": "Bullish commentary",
     "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "positionDisclosure": "position-disclosed",
     "ms": 1727393540183,
     "anchor": 1727393580,
     "points": [
@@ -561,8 +707,7 @@
         "price": 1.98e-05,
         "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-10-03.zip"
       }
-    ],
-    "positionDisclosure": "position-disclosed"
+    ]
   },
   {
     "handle": "Bluntz_Capital",
@@ -572,6 +717,7 @@
     "market": "WIFUSDT",
     "kind": "Bullish commentary",
     "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "positionDisclosure": "position-disclosed",
     "ms": 1723158620153,
     "anchor": 1723158660,
     "points": [
@@ -591,8 +737,7 @@
         "price": 1.472,
         "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-08-15.zip"
       }
-    ],
-    "positionDisclosure": "position-disclosed"
+    ]
   },
   {
     "handle": "Bluntz_Capital",
