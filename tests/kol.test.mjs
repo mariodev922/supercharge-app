@@ -25,7 +25,7 @@ test('outcomes exclude missing quotes, count flat moves and separate mints',()=>
  const sample=[1,1,2,4,null].map((price,id)=>({id,points:[{price:2},null,{price}],handle:'example',mint:'a',market:'A'}))
  assert.deepEqual(summary(sample,2),{n:4,wins:1,rate:25,mean:0})
  assert.equal(summary(sample,1).mean,null)
- assert.deepEqual(repeats(sample),[{market:'A',total:4,negative:2}])
+ assert.deepEqual(repeats(sample),[{handle:'example',market:'A',total:4,negative:2}])
  sample[0].mint='b'
  assert.deepEqual(repeats([...sample,sample[1]]),[])
 })

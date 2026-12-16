@@ -41,7 +41,7 @@ export function repeats(rows){
   }
   return [...byMint.values()].flatMap(group=>{
     const posts=[...group.values()],negative=posts.filter(r=>change(r,2)<0).length
-    return negative>=2?[{market:posts[0].market,negative,total:summary(posts,2).n}]:[]
+    return negative>=2?[{handle:posts[0].handle,market:posts[0].market,negative,total:summary(posts,2).n}]:[]
   })
 }
 
