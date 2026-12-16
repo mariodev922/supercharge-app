@@ -88,3 +88,29 @@ export async function verifiedWallet(handle,wallet){
     return await crypto.subtle.verify('Ed25519',key,Uint8Array.from(atob(wallet.signature),c=>c.charCodeAt(0)),new TextEncoder().encode(message))
   }catch{return false}
 }
+
+// A post can cover more than one mint. Keep each price window separate.
+export function watchSnapshot(rows){
+ const keys=new Set(['windows-v1'])
+ for(const row of rows){
+   keys.add(row.id)
+   for(const i of [1,2,3])if(Number.isFinite(change(row,i)))keys.add(row.id+':'+row.mint+':'+i)
+ }
+ return [...keys]
+}
+export function watchChanges(rows,seen){
+ const previous=new Set(seen),updates=new Map()
+ for(const row of rows){
+   const fresh=!previous.has(row.id)
+   const windows=previous.has('windows-v1')&&!fresh?[1,2,3].filter(i=>
+     Number.isFinite(change(row,i))&&!previous.has(row.id+':'+row.mint+':'+i)):[]
+   if(fresh||windows.length)updates.set(row.id,{fresh,windows:[...new Set([...(updates.get(row.id)?.windows||[]),...windows])]})
+ }
+ return [...updates].map(([id,value])=>({id,...value}))
+}
+export function postLookup(value){
+ const handle=searchHandle(value)
+ if(!handle||!value.includes('/'))return null
+ const id=/\/status\/(\d{17,20})\/?$/i.exec(new URL(value).pathname)?.[1]
+ return id?{handle,id}:null
+}
