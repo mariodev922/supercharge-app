@@ -19,6 +19,7 @@ input,button,nav a{font:inherit;color:inherit;border:1px solid #324663;border-ra
 #directory small{display:block;font-size:12px}
 #directory a:hover{border-color:#67efda}
 #coverage summary{font-size:16px;font-weight:650}
+.rank-entry{padding:12px 0;border-bottom:1px solid #243956}.rank-entry h3{display:inline;margin-right:8px}.rank-entry span,.rank-entry dt{font-size:12px;color:#b0bfd6}.rank-entry dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 0}.rank-entry dd{margin:2px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
 table{width:100%;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;border-collapse:collapse}
 td,th{padding:10px 2px;border-bottom:1px solid #27344d}th{font-size:12px;color:#b0bfd6}td:first-child,th:first-child{text-align:left}
 #feed{min-width:0}.note{border-left:3px solid #ffc575;padding-left:12px;color:#ffdfa4}
@@ -30,12 +31,12 @@ td,th{padding:10px 2px;border-bottom:1px solid #27344d}th{font-size:12px;color:#
 <div id="picks"></div><details id="coverage"><summary>Browse accounts</summary><p>Watch a handle to see new reviewed posts on your next visit. Directory inclusion does not imply a promotion, verified identity or continuous monitoring.</p><div id="directory"></div>
 <p>Directory sources · <a href="https://www.defionsolana.com/creators/">DeFi on Solana</a> · <a href="https://topkols.com/chain/solana">TopKOLs</a></p></details><div id="alerts" role="status"></div><div id="status" role="status">Loading reviewed posts…</div></section>
 <div class="grid"><div id="feed"></div><aside>
-<div><strong>24H MEDIAN</strong><h2>Influencer leaderboard</h2><div id="board"></div>
-<p>Requires three distinct tokens with measured 24h changes. The earliest eligible post for each token counts. Eligibility uses directional calls with no affiliation, payment or token position disclosed in the reviewed evidence.</p></div>
+<div><strong>24H RETURNS</strong><h2>Influencer leaderboard</h2><div id="board"></div>
+<p>Ranked by median 24h return. Median, average and win rate use the same sample of at least three distinct tokens. A win means the price rose after 24h. The earliest eligible post for each token counts. Eligibility uses directional calls with no affiliation, payment or token position disclosed in the reviewed evidence.</p></div>
 <div><h2>How to read the data</h2><p>This leaderboard uses a small, curated sample of public calls. It measures the tracked posts, and coverage varies by account. Each post links to public evidence. A promotion does not establish payment, ownership or price impact.</p>
 <p>We use the opening price of the next UTC minute on Binance spot or a reviewed Solana pool via GeckoTerminal. We compare it with the opens 1h, 24h and 7d later. Checkpoints are evenly spaced on the chart. Missing baseline or quote means no return.</p>
 <p>Changes exclude fees and slippage. These are market observations, not realised profits or investment advice.</p>
 <a href="/kol-data.json">View source dataset ↗</a></div>
 <div><h2>Watch updates</h2><p>Watch an account to see new reviewed posts when you return on this browser. No background notifications. Wallet activity requires a reviewed public disclosure and a valid wallet signature. Unsupported browsers hide wallet links.</p><div id="watchlist"></div>
 <small>Free research stays open. Future options could include bulk exports and scheduled digests.</small></div>
-</aside></div></main><script type="module" src="/kol.js?v=4"></script></body></html>
+</aside></div></main><script type="module" src="/kol.js?v=5"></script></body></html>

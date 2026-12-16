@@ -15,7 +15,7 @@ test('post times and exact price windows',()=>{
 })
 test('synthetic units only • earliest per mint, issuer exclusion, median and threshold',()=>{
  const fixture=[1,2,3,4].map(i=>({handle:'test',kind:'Independent',ms:i,mint:i,id:i,reference:true,points:[{price:2},null,{price:i}]}))
- assert.deepEqual(ranks([...fixture,...fixture,{...fixture[0],ms:10,points:[] }]),[{handle:'test',score:25,n:4}])
+ assert.deepEqual(ranks([...fixture,...fixture,{...fixture[0],ms:10,points:[] }]),[{handle:'test',score:25,n:4,wins:2,rate:50,mean:25}])
  fixture[1].kind='Issuer-linked'
  fixture[2].points=[]
  assert.deepEqual(ranks(fixture),[])

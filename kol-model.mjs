@@ -18,14 +18,16 @@ export function ranks(rows){
   }
   for(const [handle,tokens] of groups){
     const v=[...tokens.values()].filter(Number.isFinite).sort((a,b)=>a-b),n=v.length
-    if(n>=3)result.push({handle,n,score:(v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2})
+    if(n>=3)result.push({handle,...summarizeReturns(v),score:(v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2})
   }
   return result.sort((a,b)=>b.score-a.score)
 }
 
 // Descriptive post outcomes include repeats. Independent rankings use distinct mints.
 export function summary(rows,window){
-  const sample=rows.map(r=>change(r,window)).filter(Number.isFinite)
+  return summarizeReturns(rows.map(r=>change(r,window)).filter(Number.isFinite))
+}
+function summarizeReturns(sample){
   const n=sample.length,wins=sample.filter(v=>v>0).length
   return {n,wins,rate:n?100*wins/n:null,mean:n?sample.reduce((a,b)=>a+b,0)/n:null}
 }

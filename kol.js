@@ -1,9 +1,10 @@
-import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=3'
+import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=4'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
 const link=h=>'<a href="'+url(h)+'">@'+h+'</a>'
 const pct=v=>v===null?'—':(v>0?'+':'')+v.toFixed(2)+'%'
+const rate=v=>v===null?'—':v.toFixed(2)+'%'
 const date=ms=>new Date(ms).toISOString().slice(0,19).replace('T',' ')+' UTC'
 const labels=['Start','1h','24h','7d']
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -45,8 +46,8 @@ function watch(){
 }
 function metrics(group){
  const windows=[1,2,3].map(i=>{
-   const {n,wins,rate,mean}=summary(group,i)
-   return '<tr><td>'+labels[i]+'</td><td>'+(n?wins+'/'+n:'—')+'</td><td>'+pct(rate)+'</td><td>'+pct(mean)+'</td></tr>'
+   const {n,wins,rate:winRate,mean}=summary(group,i)
+   return '<tr><td>'+labels[i]+'</td><td>'+(n?wins+'/'+n:'—')+'</td><td>'+rate(winRate)+'</td><td>'+pct(mean)+'</td></tr>'
  }).join('')
  return '<article><strong>POST OUTCOMES</strong><h2>'+group.length+' reviewed '+(group.length===1?'post':'posts')+'</h2><table><thead><tr><th>After</th><th>Up / priced</th><th>Win rate</th><th>Avg. change</th></tr></thead><tbody>'+windows+'</tbody></table><p>Win rate is the share of priced posts followed by a gain. Average change weights every priced post equally. Flat prices count as non-wins. Repeats can overlap.</p>'+
  repeats(group).map(r=>'<p class="note">'+esc(r.market)+' fell over 24h after '+r.negative+' of '+r.total+' priced posts about this token. This does not establish cause.</p>').join('')+'</article>'
@@ -116,6 +117,11 @@ try{
  }).join('')
  $('#names').innerHTML=names.map(h=>'<option value="'+h+'"></option>').join('')
  $('#picks').innerHTML='<small>Reviewed accounts · </small>'+[...new Set(rows.map(r=>r.handle))].slice(0,4).map(link).join(' ')
- $('#board').innerHTML=ranks(rows).map((r,i)=>'<p>'+(i+1)+'. '+link(r.handle)+' · '+pct(r.score)+' median · '+r.n+' tokens</p>').join('')||'<b>No qualifying accounts yet</b>'
+ $('#board').innerHTML=ranks(rows).map((r,i)=>
+   '<div class="rank-entry"><h3>'+(i+1)+'. '+link(r.handle)+'</h3><span>'+r.n+' tokens</span>'+
+   '<dl><div><dt>Median</dt><dd>'+pct(r.score)+'</dd></div>'+
+   '<div><dt>Average</dt><dd>'+pct(r.mean)+'</dd></div>'+
+   '<div><dt>Win rate</dt><dd>'+rate(r.rate)+' ('+r.wins+'/'+r.n+')</dd></div></dl></div>'
+ ).join('')||'<b>No qualifying accounts yet</b>'
  render()
 }catch{$('#status').textContent='Unable to load reviewed records. Please refresh.'}
