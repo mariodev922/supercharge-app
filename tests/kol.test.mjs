@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {change,ranks} from '../kol-model.mjs'
+import {change,ranks,checkpointStatus} from '../kol-model.mjs'
 const rows=JSON.parse(readFileSync(new URL('../kol-data.json',import.meta.url)))
 test('post times and exact price windows',()=>{
  for(const r of rows){
  assert.equal(Number(BigInt(r.id)>>22n)+1288834974657,r.ms)
  assert.equal(Math.floor(r.ms/60000)*60+60,r.anchor)
- r.points.forEach((p,i)=>{if(p)assert.ok(p.price>0&&p.source.endsWith(new Date((r.anchor+[0,3600,86400,604800][i])*1000).toISOString().slice(0,10)+'.zip'))})
+ r.points.forEach((p,i)=>{if(p)assert.ok(p.price>0&&(r.pool ? Number(new URL(p.source).searchParams.get('before_timestamp'))===r.anchor+[0,3600,86400,604800][i]+59 : p.source.endsWith(new Date((r.anchor+[0,3600,86400,604800][i])*1000).toISOString().slice(0,10)+'.zip')))})
  }
  const sample=rows.find(r=>r.id==='1915079910357402015')
  assert.deepEqual([1,2,3].map(i=>change(sample,i).toFixed(2)),['-1.38','-6.66','-3.60'])
@@ -15,10 +15,10 @@ test('post times and exact price windows',()=>{
 })
 test('synthetic units only • earliest per mint, issuer exclusion, median and threshold',()=>{
  const fixture=[1,2,3,4].map(i=>({handle:'test',kind:'Independent',ms:i,mint:i,id:i,reference:true,points:[{price:2},null,{price:i}]}))
- assert.deepEqual(ranks([...fixture,...fixture,{...fixture[0],ms:10,points:[] }]),[{handle:'test',score:25,n:4}])
+ assert.deepEqual(ranks([...fixture,...fixture,{...fixture[0],ms:10,points:[] }]),[{handle:'test',posts:fixture,score:25,n:4,wins:2,rate:50,mean:25}])
  fixture[1].kind='Issuer-linked'
  fixture[2].points=[]
- assert.deepEqual(ranks(fixture),[])
+ assert.deepEqual(ranks([...fixture,{...fixture[2],id:99,ms:20,points:[{price:2},null,{price:9}]}]),[])
 })
 import {summary,repeats} from '../kol-model.mjs'
 test('outcomes exclude missing quotes, count flat moves and separate mints',()=>{
@@ -40,7 +40,7 @@ test('review trail, directory and unique posts',()=>{
  for(const key of Object.keys(item))assert.deepEqual(match[key],item[key])
  assert.match(item.handle,/^[a-z0-9_]{1,15}$/i)
  assert.ok(item.reference.startsWith('https://'))
- assert.ok(match.points.every(p=>!p||p.source.includes('/'+item.market+'/1m/')))
+ assert.ok(match.points.every(p=>!p||(item.pool ? new URL(p.source).pathname === '/api/v2/networks/solana/pools/'+item.pool+'/ohlcv/minute' && new URL(p.source).searchParams.get('token') === item.mint : p.source.includes('/'+item.market+'/1m/'))))
  }
 })
 import {verifiedWallet} from '../kol-model.mjs'
@@ -60,4 +60,13 @@ test('wallet proof binds both the author and the actual public key',async()=>{
  assert.equal(await verifiedWallet('other',proof),false)
  assert.equal(await verifiedWallet('example',{...proof,signature:'bad'}),false)
  assert.equal(await verifiedWallet('example',{...proof,verified:false}),false)
+})
+
+test('future checkpoints are pending and elapsed gaps are unavailable',()=>{
+ const row={anchor:1000,points:[{price:2},null,null,null]}
+ assert.equal(checkpointStatus(row,0,2000000),'priced')
+ assert.equal(checkpointStatus(row,1,4659999),'pending')
+ assert.equal(checkpointStatus(row,1,4660000),'unavailable')
+ assert.equal(checkpointStatus(row,3,4660000),'pending')
+ assert.equal(change(row,3),null)
 })

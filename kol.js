@@ -1,17 +1,19 @@
-import {change,ranks,summary,repeats,verifiedWallet} from './kol-model.mjs?v=2'
+import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=5'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
 const link=h=>'<a href="'+url(h)+'">@'+h+'</a>'
 const pct=v=>v===null?'—':(v>0?'+':'')+v.toFixed(2)+'%'
+const rate=v=>v===null?'—':v.toFixed(2)+'%'
 const date=ms=>new Date(ms).toISOString().slice(0,19).replace('T',' ')+' UTC'
 const labels=['Start','1h','24h','7d']
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-let names=[],rows=[],watched=new Map()
+let names=[],rows=[],watched=new Map(),leaderboard=[]
 try{watched=new Map(JSON.parse(localStorage.getItem(key)||'[]').filter(([h,v])=>valid(h)&&Array.isArray(v)))}catch{}
 function graph(r){
   const vs=labels.map((_,i)=>change(r,i))
-  if(vs[0]===null)return '<p>No starting quote. The post predates this market listing.</p>'
+  if(checkpointStatus(r,0)==='pending')return '<p>The baseline minute is pending.</p>'
+  if(vs[0]===null)return '<p>No starting quote for the baseline minute.</p>'
   const hi=Math.max(...vs,1),lo=Math.min(...vs,-1)
   const y=v=>18+84*(hi-v)/(hi-lo)
   let s='<svg viewBox="0 0 340 134" role="img" aria-label="Percentage change from the starting price at each checkpoint"><path stroke="#405874" stroke-dasharray="4 4" d="M24 '+y(0)+'h292"/>'
@@ -26,12 +28,13 @@ function graph(r){
 }
 function card(r){
  const base='/?token='+r.mint+'&chain=solana#'
- return '<article><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong>'+esc(r.market)+' · '+esc(r.kind)+'</strong>'+
+ return '<article id="post-'+r.id+'"><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong>'+esc(r.market)+' · '+esc(r.kind)+'</strong>'+
  graph(r)+'<div class="stats">'+[1,2,3].map(i=>{
  const v=change(r,i)
- return '<div><small>'+labels[i]+'</small><b style="color:'+(v===null?'inherit':v<0?'#ff9baf':'#67efda')+'">'+pct(v)+'</b></div>'
+ const display=v===null && checkpointStatus(r,i)==='pending'?'Pending':pct(v)
+ return '<div><small>'+labels[i]+'</small><b style="color:'+(v===null?'inherit':v<0?'#ff9baf':'#67efda')+'">'+display+'</b></div>'
  }).join('')+'</div><div class="row"><a href="https://x.com/'+r.handle+'/status/'+r.id+'">Original X post ↗</a><a href="'+esc(r.reference)+'">Source ↗</a></div>'+
- '<details><summary>Check prices and Solana mint</summary>Baseline minute · '+date(r.anchor*1000)+'<br>'+r.points.map((p,i)=>labels[i]+' · '+(p?'<a href="'+esc(p.source)+'">'+p.price+' USDT · ZIP</a>':'Unavailable')).join('<br>')+'<p><code>'+r.mint+'</code></p></details>'+
+ '<details><summary>Check prices and Solana mint</summary>Baseline minute · '+date(r.anchor*1000)+'<br>'+r.points.map((p,i)=>labels[i]+' · '+(p?'<a href="'+esc(p.source)+'">'+p.price+(r.pool?' USD · GeckoTerminal':' USDT · Binance ZIP')+'</a>':(checkpointStatus(r,i)==='pending'?'Pending':'Unavailable'))).join('<br>')+'<p><code>'+r.mint+'</code></p></details>'+
  '<nav>'+[['riskScanner','Risk scanner'],['holderAnalysis','Holders'],['walletMap','Wallet map']].map(([id,name])=>'<a href="'+base+id+'">'+name+'</a>').join('')+'</nav></article>'
 }
 function watch(){
@@ -43,11 +46,19 @@ function watch(){
 }
 function metrics(group){
  const windows=[1,2,3].map(i=>{
-   const {n,wins,rate,mean}=summary(group,i)
-   return '<tr><td>'+labels[i]+'</td><td>'+(n?wins+'/'+n:'—')+'</td><td>'+pct(rate)+'</td><td>'+pct(mean)+'</td></tr>'
+   const {n,wins,rate:winRate,mean}=summary(group,i)
+   return '<tr><td>'+labels[i]+'</td><td>'+(n?wins+'/'+n:'—')+'</td><td>'+rate(winRate)+'</td><td>'+pct(mean)+'</td></tr>'
  }).join('')
  return '<article><strong>POST OUTCOMES</strong><h2>'+group.length+' reviewed '+(group.length===1?'post':'posts')+'</h2><table><thead><tr><th>After</th><th>Up / priced</th><th>Win rate</th><th>Avg. change</th></tr></thead><tbody>'+windows+'</tbody></table><p>Win rate is the share of priced posts followed by a gain. Average change weights every priced post equally. Flat prices count as non-wins. Repeats can overlap.</p>'+
  repeats(group).map(r=>'<p class="note">'+esc(r.market)+' fell over 24h after '+r.negative+' of '+r.total+' priced posts about this token. This does not establish cause.</p>').join('')+'</article>'
+}
+function rankingEvidence(handle){
+ const ranking=leaderboard.find(entry=>entry.handle===handle)
+ if(!ranking)return ''
+ return '<details><summary>Posts counted in the 24h ranking · '+ranking.n+'</summary>'+
+ '<table><thead><tr><th scope="col">Market and post date</th><th scope="col">24h return</th></tr></thead><tbody>'+
+ ranking.posts.map(row=>'<tr><th scope="row"><a href="#post-'+row.id+'">'+esc(row.market)+' · '+date(row.ms).slice(0,10)+'</a></th>'+
+ '<td>'+pct(change(row,2))+'</td></tr>').join('')+'</tbody></table></details>'
 }
 async function activity(address){
  const out=$('#transactions')
@@ -74,7 +85,7 @@ function render(){
  const known=names.find(name=>name.toLowerCase()===h)
  const wallet=group.find(r=>r.wallet?.verified===true&&r.wallet?.proof?.startsWith('https://')&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.wallet.address))?.wallet
  $('#feed').innerHTML=h&&!known?'<h2>No reviewed posts found</h2><p>Coverage is limited. This says nothing about the account’s activity.</p><a href="/kol">All posts</a>':
- (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div><p>Wallet · '+(wallet?'<a href="'+esc(wallet.proof)+'">'+wallet.address+' ↗</a><br><button id="activity">Check recent activity</button><span id="transactions" role="status"></span>':'No verified public link on file')+'</p><a href="/kol">← All posts</a>'+(group.length?metrics(group):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
+ (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div><p>Wallet · '+(wallet?'<a href="'+esc(wallet.proof)+'">'+wallet.address+' ↗</a><br><button id="activity">Check recent activity</button><span id="transactions" role="status"></span>':'No verified public link on file')+'</p><a href="/kol">← All posts</a>'+(group.length?metrics(group)+rankingEvidence(h):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
  if($('#activity'))$('#activity').onclick=()=>activity(wallet.address)
  if($('#follow'))$('#follow').onclick=()=>update(h,watched.has(h))
  if($('#share'))$('#share').onclick=async()=>{
@@ -103,7 +114,7 @@ try{
  const response=await fetch('/kol-data.json',{cache:'no-store'})
  if(!response.ok)throw Error()
  rows=await response.json()
- if(!rows.every(r=>valid(r.handle)&&/^\d+$/.test(r.id)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.mint)&&r.reference.startsWith('https://')&&r.points.every(p=>!p||p.source.startsWith('https://data.binance.vision/'))))throw Error()
+ if(!rows.every(r=>valid(r.handle)&&/^\d+$/.test(r.id)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.mint)&&r.reference.startsWith('https://')&&r.points.every(p=>!p||(r.pool ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.pool) && p.source.startsWith('https://api.geckoterminal.com/api/v2/networks/solana/pools/'+r.pool+'/ohlcv/minute?') : p.source.startsWith('https://data.binance.vision/')))))throw Error()
  for(const row of rows)if(row.wallet&&!await verifiedWallet(row.handle,row.wallet))delete row.wallet
  const directory=await fetch('/kol-directory.json',{cache:'no-store'}).then(r=>r.json())
  names=[...new Map([...directory.flatMap(source=>source.handles),...rows.map(r=>r.handle)].filter(valid).map(h=>[h.toLowerCase(),h])).values()].sort((a,b)=>a.localeCompare(b))
@@ -114,6 +125,12 @@ try{
  }).join('')
  $('#names').innerHTML=names.map(h=>'<option value="'+h+'"></option>').join('')
  $('#picks').innerHTML='<small>Reviewed accounts · </small>'+[...new Set(rows.map(r=>r.handle))].slice(0,4).map(link).join(' ')
- $('#board').innerHTML=ranks(rows).map((r,i)=>'<p>'+(i+1)+'. '+link(r.handle)+' · '+pct(r.score)+' · '+r.n+' tokens</p>').join('')||'<b>No qualifying accounts yet</b>'
+ leaderboard=ranks(rows)
+ $('#board').innerHTML=leaderboard.map((r,i)=>
+   '<div class="rank-entry"><h3>'+(i+1)+'. '+link(r.handle)+'</h3><span>'+r.n+' tokens</span>'+
+   '<dl><div><dt>Median</dt><dd>'+pct(r.score)+'</dd></div>'+
+   '<div><dt>Average</dt><dd>'+pct(r.mean)+'</dd></div>'+
+   '<div><dt>Win rate</dt><dd>'+rate(r.rate)+' ('+r.wins+'/'+r.n+')</dd></div></dl></div>'
+ ).join('')||'<b>No qualifying accounts yet</b>'
  render()
 }catch{$('#status').textContent='Unable to load reviewed records. Please refresh.'}

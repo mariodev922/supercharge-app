@@ -1,20 +1,75 @@
-"""Extract public post IDs from authorised local RSS, HTML or JSON exports.
+"""Build a review queue from authorised public RSS, HTML or JSON exports.
+
 Run python tests/collect-kol.py files... > candidates.json outside the publish tree.
-Review attribution, conflicts, post context, mint and market before updating reviewed.json.
-No external requests, private account data, or automatic publication.
+For X API search exports request expansions=author_id, user.fields=protected
+and tweet.fields=author_id,referenced_tweets,withheld. Save each response page
+as a separate JSON file. Review attribution, conflicts, context, mint and market
+before adding a candidate to reviewed.json.
 """
+import html
+import json
 from pathlib import Path
-import re,json,sys,html
-root=Path(__file__).resolve().parents[1]
-reviewed=json.loads((root/'tests/reviewed.json').read_text())
-known={r['id'] for r in reviewed}
-handles={h.lower() for s in json.loads((root/'kol-directory.json').read_text()) for h in s['handles']}
-handles.update(r['handle'].lower() for r in reviewed)
-links=re.compile(r'https?://(?:(?:www|mobile)\.)?(?:twitter|x)\.com/([a-z0-9_]{1,15})/status/(\d{17,20})(?!\d)',re.I)
-result={}
-for name in sys.argv[1:]:
-    blob=html.unescape(Path(name).read_text().replace(r'\/','/'))
-    for h,post in links.findall(blob):
-        if post not in known and h.lower() in handles:
-            result.setdefault(post,{'source':Path(name).name,'post':'https://x.com/'+h+'/status/'+post,'reviewRequired':True})
-print(json.dumps(list(result.values()),indent=2))
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+HANDLE = re.compile(r'[a-z0-9_]{1,15}', re.I | re.ASCII)
+POST_ID = re.compile(r'[0-9]{17,20}')
+LINK = re.compile(
+    r'https?://(?:(?:www|mobile)\.)?(?:twitter|x)\.com/'
+    r'([a-z0-9_]{1,15})/status/([0-9]{17,20})(?![0-9])',
+    re.I | re.ASCII,
+)
+
+
+def public_api_posts(payload):
+    users = {
+        user['id']: user['username']
+        for user in payload.get('includes', {}).get('users', [])
+        if user.get('protected') is False and isinstance(user.get('id'), str)
+        and isinstance(user.get('username'), str)
+    }
+    for post in payload.get('data') or []:
+        handle = users.get(post.get('author_id'))
+        post_id = post.get('id')
+        if not handle or not HANDLE.fullmatch(handle) or not isinstance(post_id, str):
+            continue
+        if post.get('withheld') or any(
+            reference.get('type') == 'retweeted'
+            for reference in post.get('referenced_tweets', [])
+        ):
+            continue
+        yield handle, post_id
+
+
+def exported_posts(blob):
+    try:
+        payload = json.loads(blob)
+    except json.JSONDecodeError:
+        payload = None
+    if isinstance(payload, dict) and ('includes' in payload or ('data' in payload and 'meta' in payload)):
+        # Structured X pages use author metadata only, including when no public author matches.
+        yield from public_api_posts(payload)
+        return
+    yield from LINK.findall(html.unescape(blob.replace(r'\/', '/')))
+
+
+def collect(paths):
+    reviewed = json.loads((ROOT/'tests/reviewed.json').read_text())
+    known = {row['id'] for row in reviewed}
+    directory = json.loads((ROOT/'kol-directory.json').read_text())
+    handles = {handle.lower() for source in directory for handle in source['handles']}
+    handles.update(row['handle'].lower() for row in reviewed)
+    candidates = {}
+    for path in paths:
+        for handle, post_id in exported_posts(path.read_text(encoding='utf-8-sig')):
+            if post_id not in known and handle.lower() in handles and POST_ID.fullmatch(post_id):
+                candidates.setdefault(post_id, {
+                    'source': path.name, 'post': f'https://x.com/{handle}/status/{post_id}',
+                    'reviewRequired': True,
+                })
+    return list(candidates.values())
+
+
+if __name__ == '__main__':
+    print(json.dumps(collect(map(Path, sys.argv[1:])), indent=2))

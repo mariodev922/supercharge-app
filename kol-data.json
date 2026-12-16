@@ -1,5 +1,52 @@
 [
   {
+    "handle": "Skynetonsol",
+    "id": "2132210386073973203",
+    "title": "Project account posts a countdown teaser",
+    "reference": "https://solanacompass.com/news/solana-token-market-14-december-2026-anthropic-rises-as-banks-start-coverage-crypto-slides",
+    "market": "SKYNET / ANTHRP",
+    "kind": "Issuer-linked",
+    "mint": "2s9ycNwMgVCB4SWtXmTu14w1ospd88MVYZdHLVEHLdVC",
+    "pool": "FVGTd1d9B14Pru6siQvPaHtAp1qmDKjthZgK6aBoU5r9",
+    "ms": 1797193545250,
+    "anchor": 1797193560,
+    "points": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "2033667406972039447",
+    "title": "Identifies a possible end to SOL accumulation after a breakout",
+    "reference": "https://cointelegraph.com/markets/sol-price-signal-tied-to-previous-142percent-rally-flashes-again-are-the-bulls-back",
+    "market": "SOLUSDT",
+    "kind": "Independent",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1773699068192,
+    "anchor": 1773699120,
+    "points": [
+      {
+        "price": 97.27,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-03-16.zip"
+      },
+      {
+        "price": 95.45,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-03-16.zip"
+      },
+      {
+        "price": 95.32,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-03-17.zip"
+      },
+      {
+        "price": 91.25,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2026-03-23.zip"
+      }
+    ]
+  },
+  {
     "handle": "AltcoinSherpa",
     "id": "2015928993430540444",
     "title": "Discusses accumulation and discloses a position",
@@ -25,6 +72,122 @@
       {
         "price": 0.007814,
         "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2026-02-02.zip"
+      }
+    ]
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1966483852718993871",
+    "title": "Expects PENGU to revisit its highs and discloses a position",
+    "reference": "https://dailyhodl.com/2025/09/12/trader-says-altcoin-thats-exploded-800-in-five-months-set-to-revisit-all-time-highs-maps-path-forward-for-bitcoin-ethereum-and-solana/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1757681260648,
+    "anchor": 1757681280,
+    "points": [
+      {
+        "price": 0.03611,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-12.zip"
+      },
+      {
+        "price": 0.03609,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-12.zip"
+      },
+      {
+        "price": 0.037516,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-13.zip"
+      },
+      {
+        "price": 0.036383,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-19.zip"
+      }
+    ]
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1966471878698213517",
+    "title": "Shares a bullish SOL outlook and discusses buying dips",
+    "reference": "https://dailyhodl.com/2025/09/12/trader-says-altcoin-thats-exploded-800-in-five-months-set-to-revisit-all-time-highs-maps-path-forward-for-bitcoin-ethereum-and-solana/",
+    "market": "SOLUSDT",
+    "kind": "Independent",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1757678405819,
+    "anchor": 1757678460,
+    "points": [
+      {
+        "price": 239.16,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2025-09-12.zip"
+      },
+      {
+        "price": 239.23,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2025-09-12.zip"
+      },
+      {
+        "price": 241.57,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2025-09-13.zip"
+      },
+      {
+        "price": 241.15,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2025-09-19.zip"
+      }
+    ]
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "1964826237718921648",
+    "title": "Identifies a potential upside break in PENGU",
+    "reference": "https://dailyhodl.com/2025/09/09/analyst-predicts-bullish-reversals-for-three-under-the-radar-memecoins-says-one-meme-token-leading-the-pack/",
+    "market": "PENGUUSDT",
+    "kind": "Independent",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1757286054435,
+    "anchor": 1757286060,
+    "points": [
+      {
+        "price": 0.029978,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-07.zip"
+      },
+      {
+        "price": 0.030725,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-08.zip"
+      },
+      {
+        "price": 0.033954,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-08.zip"
+      },
+      {
+        "price": 0.035172,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-14.zip"
+      }
+    ]
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1961074642099048677",
+    "title": "Expects further PENGU upside and says there is no active position",
+    "reference": "https://dailyhodl.com/2025/08/28/trader-says-altcoin-thats-exploded-700-in-four-months-has-more-upside-updates-outlook-on-bitcoin-and-fartcoin/",
+    "market": "PENGUUSDT",
+    "kind": "Independent",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "ms": 1756391604338,
+    "anchor": 1756391640,
+    "points": [
+      {
+        "price": 0.030376,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-08-28.zip"
+      },
+      {
+        "price": 0.030492,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-08-28.zip"
+      },
+      {
+        "price": 0.029452,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-08-29.zip"
+      },
+      {
+        "price": 0.028993,
+        "source": "https://data.binance.vision/data/spot/daily/klines/PENGUUSDT/1m/PENGUUSDT-1m-2025-09-04.zip"
       }
     ]
   },
@@ -145,6 +308,35 @@
     ]
   },
   {
+    "handle": "AltcoinSherpa",
+    "id": "1915912004038234346",
+    "title": "Shares a bullish BONK outlook and discloses a position",
+    "reference": "https://dailyhodl.com/2025/04/27/analyst-says-solana-based-memecoin-going-much-higher-sees-pengu-facing-true-test-after-april-surge/",
+    "market": "BONKUSDT",
+    "kind": "Bullish commentary",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1745623992343,
+    "anchor": 1745624040,
+    "points": [
+      {
+        "price": 1.959e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-04-25.zip"
+      },
+      {
+        "price": 1.928e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-04-26.zip"
+      },
+      {
+        "price": 1.854e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-04-26.zip"
+      },
+      {
+        "price": 1.869e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-05-02.zip"
+      }
+    ]
+  },
+  {
     "handle": "GetTrumpMemes",
     "id": "1915079910357402015",
     "title": "Dinner promotion for top token holders",
@@ -174,6 +366,35 @@
     ]
   },
   {
+    "handle": "AltcoinSherpa",
+    "id": "1910671051010273783",
+    "title": "Expects BONK to rise after a possible pullback",
+    "reference": "https://dailyhodl.com/2025/04/13/crypto-strategist-sees-solana-based-memecoin-surging-higher-says-one-ai-altcoin-flashing-strong-chart/",
+    "market": "BONKUSDT",
+    "kind": "Independent",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1744374451769,
+    "anchor": 1744374480,
+    "points": [
+      {
+        "price": 1.14e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-04-11.zip"
+      },
+      {
+        "price": 1.147e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-04-11.zip"
+      },
+      {
+        "price": 1.294e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-04-12.zip"
+      },
+      {
+        "price": 1.204e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2025-04-18.zip"
+      }
+    ]
+  },
+  {
     "handle": "realDonaldTrump",
     "id": "1880446012168249386",
     "title": "Official token launch promotion",
@@ -190,6 +411,35 @@
       {
         "price": 28.66,
         "source": "https://data.binance.vision/data/spot/daily/klines/TRUMPUSDT/1m/TRUMPUSDT-1m-2025-01-25.zip"
+      }
+    ]
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1876452800516726914",
+    "title": "Bullish SOL outlook conditional on Bitcoin staying stable",
+    "reference": "https://dailyhodl.com/2025/01/09/ethereum-rival-solana-to-surge-much-higher-in-the-coming-weeks-and-months-says-trader-but-theres-a-catch/",
+    "market": "SOLUSDT",
+    "kind": "Independent",
+    "mint": "So11111111111111111111111111111111111111112",
+    "ms": 1736216185107,
+    "anchor": 1736216220,
+    "points": [
+      {
+        "price": 217.7,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2025-01-07.zip"
+      },
+      {
+        "price": 216.68,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2025-01-07.zip"
+      },
+      {
+        "price": 201.11,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2025-01-08.zip"
+      },
+      {
+        "price": 183.22,
+        "source": "https://data.binance.vision/data/spot/daily/klines/SOLUSDT/1m/SOLUSDT-1m-2025-01-14.zip"
       }
     ]
   },
@@ -277,6 +527,122 @@
       {
         "price": 4.915e-05,
         "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-11-22.zip"
+      }
+    ]
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "1839447945621762306",
+    "title": "Discusses a BONK breakout and discloses a portfolio position",
+    "reference": "https://dailyhodl.com/2024/09/28/things-are-about-to-get-silly-with-memecoins-again-says-top-crypto-analyst-here-are-his-leading-picks/",
+    "market": "BONKUSDT",
+    "kind": "Bullish commentary",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "ms": 1727393540183,
+    "anchor": 1727393580,
+    "points": [
+      {
+        "price": 2.066e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-09-26.zip"
+      },
+      {
+        "price": 2.162e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-09-27.zip"
+      },
+      {
+        "price": 2.32e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-09-27.zip"
+      },
+      {
+        "price": 1.98e-05,
+        "source": "https://data.binance.vision/data/spot/daily/klines/BONKUSDT/1m/BONKUSDT-1m-2024-10-03.zip"
+      }
+    ]
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "1821685403600220345",
+    "title": "Bullish WIF outlook with an existing position disclosed",
+    "reference": "https://dailyhodl.com/2024/08/12/top-trader-predicts-massive-rally-for-solana-based-memecoin-says-train-about-to-leave-station/",
+    "market": "WIFUSDT",
+    "kind": "Bullish commentary",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "ms": 1723158620153,
+    "anchor": 1723158660,
+    "points": [
+      {
+        "price": 1.823,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-08-08.zip"
+      },
+      {
+        "price": 1.905,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-08-09.zip"
+      },
+      {
+        "price": 1.801,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-08-09.zip"
+      },
+      {
+        "price": 1.472,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-08-15.zip"
+      }
+    ]
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "1779991706794090659",
+    "title": "Bullish WIF follow-up after a rebound from the lows",
+    "reference": "https://dailyhodl.com/2024/04/17/top-analyst-says-solana-based-memecoin-looking-good-amid-crypto-correction-flips-bullish-on-one-ethereum-rival/",
+    "market": "WIFUSDT",
+    "kind": "Independent",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "ms": 1713218068203,
+    "anchor": 1713218100,
+    "points": [
+      {
+        "price": 2.6668,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-04-15.zip"
+      },
+      {
+        "price": 2.7497,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-04-15.zip"
+      },
+      {
+        "price": 2.7022,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-04-16.zip"
+      },
+      {
+        "price": 2.8945,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-04-22.zip"
+      }
+    ]
+  },
+  {
+    "handle": "CryptoHayes",
+    "id": "1768087147016339938",
+    "title": "Shares a bullish $10 outlook for WIF",
+    "reference": "https://cointelegraph.com/markets/dogwifhat-price-to-10-arthur-hayes",
+    "market": "WIFUSDT",
+    "kind": "Bullish commentary",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "ms": 1710379799976,
+    "anchor": 1710379800,
+    "points": [
+      {
+        "price": 2.7389,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-03-14.zip"
+      },
+      {
+        "price": 2.9628,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-03-14.zip"
+      },
+      {
+        "price": 3.4283,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-03-15.zip"
+      },
+      {
+        "price": 2.54,
+        "source": "https://data.binance.vision/data/spot/daily/klines/WIFUSDT/1m/WIFUSDT-1m-2024-03-21.zip"
       }
     ]
   }

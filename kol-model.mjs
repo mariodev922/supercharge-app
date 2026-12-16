@@ -2,6 +2,11 @@ export function change(row,i){
   const a=row.points[0]?.price,b=row.points[i]?.price
   return [a,b].every(x=>Number.isFinite(x)&&x>0)?100*(b/a-1):null
 }
+export function checkpointStatus(row,index,now=Date.now()){
+  if(row.points[index])return 'priced'
+  const offset=[0,3600,86400,604800][index]
+  return (row.anchor+offset+60)*1000>now?'pending':'unavailable'
+}
 export function ranks(rows){
   const groups=new Map(),result=[]
   for(const row of [...rows].sort((a,b)=>a.ms-b.ms)){
@@ -9,18 +14,21 @@ export function ranks(rows){
     const key=row.handle.toLowerCase()
     if(!groups.has(key))groups.set(key,new Map())
     const tokens=groups.get(key)
-    if(!tokens.has(row.mint))tokens.set(row.mint,change(row,2))
+    if(!tokens.has(row.mint))tokens.set(row.mint,row)
   }
   for(const [handle,tokens] of groups){
-    const v=[...tokens.values()].filter(Number.isFinite).sort((a,b)=>a-b),n=v.length
-    if(n>=3)result.push({handle,n,score:(v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2})
+    const posts=[...tokens.values()].filter(row=>Number.isFinite(change(row,2)))
+    const v=posts.map(row=>change(row,2)).sort((a,b)=>a-b),n=v.length
+    if(n>=3)result.push({handle,posts,...summarizeReturns(v),score:(v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2})
   }
   return result.sort((a,b)=>b.score-a.score)
 }
 
 // Descriptive post outcomes include repeats. Independent rankings use distinct mints.
 export function summary(rows,window){
-  const sample=rows.map(r=>change(r,window)).filter(Number.isFinite)
+  return summarizeReturns(rows.map(r=>change(r,window)).filter(Number.isFinite))
+}
+function summarizeReturns(sample){
   const n=sample.length,wins=sample.filter(v=>v>0).length
   return {n,wins,rate:n?100*wins/n:null,mean:n?sample.reduce((a,b)=>a+b,0)/n:null}
 }
