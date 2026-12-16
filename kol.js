@@ -10,10 +10,33 @@ const labels=['Start','1h','24h','7d']
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let names=[],rows=[],watched=new Map(),leaderboard=[]
 try{watched=new Map(JSON.parse(localStorage.getItem(key)||'[]').filter(([h,v])=>valid(h)&&Array.isArray(v)))}catch{}
+function quoteDetails(r,i){
+  const time=(r.anchor+[0,3600,86400,604800][i])*1000
+  const point=r.points[i]
+  let value
+  if(point)value='<a href="'+esc(point.source)+'">'+point.price+(r.pool?' USD · GeckoTerminal':' USDT · Binance ZIP')+'</a>'
+  else if(checkpointStatus(r,i)==='pending')value='Pending · minute closes '+date(time+60000)
+  else if(r.market==='TRUMPUSDT' && time<Date.UTC(2025,0,19,8,30))value='Before Binance spot listing'
+  else value=r.pool?'No verified quote for this pool and minute':'No verified quote for this minute'
+  return '<p><strong>'+labels[i]+'</strong> · '+date(time)+'<br>'+value+'</p>'
+}
+function coverageGaps(){
+  const gaps=rows.filter(r=>r.points.some(p=>!p))
+  if(!gaps.length)return ''
+  return '<details><summary>Missing or pending prices · '+gaps.length+' posts</summary>'+gaps.map(r=>{
+    const absent=labels.filter((_,i)=>checkpointStatus(r,i)==='unavailable')
+    const pending=labels.filter((_,i)=>checkpointStatus(r,i)==='pending')
+    return '<p><a href="'+url(r.handle)+'&post='+r.id+'">@'+esc(r.handle)+' · '+esc(r.market)+'</a><br>'+
+      [absent.length?'Unavailable · '+absent.join(', '):'',pending.length?'Pending · '+pending.join(', '):''].filter(Boolean).join('<br>')+'</p>'
+  }).join('')+'</details>'
+}
 function graph(r){
   const vs=labels.map((_,i)=>change(r,i))
   if(checkpointStatus(r,0)==='pending')return '<p>The baseline minute is pending.</p>'
-  if(vs[0]===null)return '<p>No starting quote for the baseline minute.</p>'
+  if(vs[0]===null)return '<p>'+(
+    r.points.slice(1).some(Boolean)?'A later price is available, but the starting price is missing. No return can be calculated.':
+    'No verified starting price. Returns are unavailable until the baseline minute can be priced.'
+  )+'</p>'
   const hi=Math.max(...vs,1),lo=Math.min(...vs,-1)
   const y=v=>18+84*(hi-v)/(hi-lo)
   let s='<svg viewBox="0 0 340 134" role="img" aria-label="Percentage change from the starting price at each checkpoint"><path stroke="#405874" stroke-dasharray="4 4" d="M24 '+y(0)+'h292"/>'
@@ -40,7 +63,7 @@ function card(r){
  const display=v===null && checkpointStatus(r,i)==='pending'?'Pending':pct(v)
  return '<div><small>'+labels[i]+'</small><b style="color:'+(v===null?'inherit':v<0?'#ff9baf':'#67efda')+'">'+display+'</b></div>'
  }).join('')+'</div><div class="row"><a href="https://x.com/'+r.handle+'/status/'+r.id+'">Original X post ↗</a><a href="'+esc(r.reference)+'">Source ↗</a></div>'+
- '<details><summary>Check prices and Solana mint</summary>Baseline minute · '+date(r.anchor*1000)+'<br>'+r.points.map((p,i)=>labels[i]+' · '+(p?'<a href="'+esc(p.source)+'">'+p.price+(r.pool?' USD · GeckoTerminal':' USDT · Binance ZIP')+'</a>':(checkpointStatus(r,i)==='pending'?'Pending':'Unavailable'))).join('<br>')+'<p><code>'+r.mint+'</code></p></details>'+
+ '<details><summary>Check prices and Solana mint</summary>'+labels.map((_,i)=>quoteDetails(r,i)).join('')+'<p><code>'+r.mint+'</code></p></details>'+
  '<nav><a href="'+url(r.handle)+'&post='+r.id+'">Post report</a>'+[['riskScanner','Risk scanner'],['holderAnalysis','Holders'],['walletMap','Wallet map']].map(([id,name])=>'<a href="'+base+id+'">'+name+'</a>').join('')+'</nav></article>'
 }
 function watch(){
@@ -202,7 +225,7 @@ try{
  $('#picks').innerHTML+='<br><small>Tokens · </small>'+[...new Map(rows.map(row=>[row.mint,row])).values()].map(row=>
    '<a href="/kol?mint='+row.mint+'">$'+esc(tokenSymbol(row))+'</a>').join(' ')
  $('#price-coverage').innerHTML='<table aria-label="Reviewed posts with a measured return"><thead><tr><th scope="col">Window</th><th scope="col">Posts priced</th></tr></thead><tbody>'+
- [1,2,3].map(i=>'<tr><th scope="row">'+labels[i]+'</th><td>'+summary(rows,i).n+' / '+rows.length+'</td></tr>').join('')+'</tbody></table>'
+ [1,2,3].map(i=>'<tr><th scope="row">'+labels[i]+'</th><td>'+summary(rows,i).n+' / '+rows.length+'</td></tr>').join('')+'</tbody></table>'+coverageGaps()
  $('#repeat-outcomes').innerHTML=repeats(rows).map(outcome=>
    '<p>'+link(outcome.handle)+' · '+esc(outcome.market)+' was down at 24h after '+outcome.negative+' of '+outcome.total+' priced posts.</p>'
  ).join('')||'<p>No repeated declines in the reviewed sample.</p>'
