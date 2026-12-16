@@ -152,5 +152,59 @@
     "market": "WIFUSDT",
     "kind": "Bullish commentary",
     "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1876452800516726914",
+    "title": "Bullish SOL outlook conditional on Bitcoin staying stable",
+    "reference": "https://dailyhodl.com/2025/01/09/ethereum-rival-solana-to-surge-much-higher-in-the-coming-weeks-and-months-says-trader-but-theres-a-catch/",
+    "market": "SOLUSDT",
+    "kind": "Independent",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1910671051010273783",
+    "title": "Expects BONK to rise after a possible pullback",
+    "reference": "https://dailyhodl.com/2025/04/13/crypto-strategist-sees-solana-based-memecoin-surging-higher-says-one-ai-altcoin-flashing-strong-chart/",
+    "market": "BONKUSDT",
+    "kind": "Independent",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1915912004038234346",
+    "title": "Shares a bullish BONK outlook and discloses a position",
+    "reference": "https://dailyhodl.com/2025/04/27/analyst-says-solana-based-memecoin-going-much-higher-sees-pengu-facing-true-test-after-april-surge/",
+    "market": "BONKUSDT",
+    "kind": "Bullish commentary",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1961074642099048677",
+    "title": "Expects further PENGU upside and says there is no active position",
+    "reference": "https://dailyhodl.com/2025/08/28/trader-says-altcoin-thats-exploded-700-in-four-months-has-more-upside-updates-outlook-on-bitcoin-and-fartcoin/",
+    "market": "PENGUUSDT",
+    "kind": "Independent",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1966483852718993871",
+    "title": "Expects PENGU to revisit its highs and discloses a position",
+    "reference": "https://dailyhodl.com/2025/09/12/trader-says-altcoin-thats-exploded-800-in-five-months-set-to-revisit-all-time-highs-maps-path-forward-for-bitcoin-ethereum-and-solana/",
+    "market": "PENGUUSDT",
+    "kind": "Bullish commentary",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "AltcoinSherpa",
+    "id": "1966471878698213517",
+    "title": "Shares a bullish SOL outlook and discusses buying dips",
+    "reference": "https://dailyhodl.com/2025/09/12/trader-says-altcoin-thats-exploded-800-in-five-months-set-to-revisit-all-time-highs-maps-path-forward-for-bitcoin-ethereum-and-solana/",
+    "market": "SOLUSDT",
+    "kind": "Independent",
+    "mint": "So11111111111111111111111111111111111111112"
   }
 ]
