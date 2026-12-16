@@ -2,6 +2,11 @@ export function change(row,i){
   const a=row.points[0]?.price,b=row.points[i]?.price
   return [a,b].every(x=>Number.isFinite(x)&&x>0)?100*(b/a-1):null
 }
+export function checkpointStatus(row,index,now=Date.now()){
+  if(row.points[index])return 'priced'
+  const offset=[0,3600,86400,604800][index]
+  return (row.anchor+offset+60)*1000>now?'pending':'unavailable'
+}
 export function ranks(rows){
   const groups=new Map(),result=[]
   for(const row of [...rows].sort((a,b)=>a.ms-b.ms)){

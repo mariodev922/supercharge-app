@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {change,ranks} from '../kol-model.mjs'
+import {change,ranks,checkpointStatus} from '../kol-model.mjs'
 const rows=JSON.parse(readFileSync(new URL('../kol-data.json',import.meta.url)))
 test('post times and exact price windows',()=>{
  for(const r of rows){
@@ -60,4 +60,13 @@ test('wallet proof binds both the author and the actual public key',async()=>{
  assert.equal(await verifiedWallet('other',proof),false)
  assert.equal(await verifiedWallet('example',{...proof,signature:'bad'}),false)
  assert.equal(await verifiedWallet('example',{...proof,verified:false}),false)
+})
+
+test('future checkpoints are pending and elapsed gaps are unavailable',()=>{
+ const row={anchor:1000,points:[{price:2},null,null,null]}
+ assert.equal(checkpointStatus(row,0,2000000),'priced')
+ assert.equal(checkpointStatus(row,1,4659999),'pending')
+ assert.equal(checkpointStatus(row,1,4660000),'unavailable')
+ assert.equal(checkpointStatus(row,3,4660000),'pending')
+ assert.equal(change(row,3),null)
 })

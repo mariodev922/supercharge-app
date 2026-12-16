@@ -1,5 +1,5 @@
 """Rebuild after reviewing posts, conflicts, mints and spot market mappings."""
-import csv, datetime as dt, hashlib, io, json, pathlib, re, urllib.parse, urllib.request, zipfile
+import csv, datetime as dt, hashlib, io, json, pathlib, re, urllib.error, urllib.parse, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from math import isfinite
 from time import sleep
@@ -9,6 +9,14 @@ def get(url):
     for attempt in range(3):
         try:
             return urllib.request.urlopen(url,timeout=25).read()
+        except urllib.error.HTTPError as error:
+            if attempt == 2 or (error.code != 429 and not 500 <= error.code <= 599):
+                raise
+            retry_after = error.headers.get('Retry-After', '')
+            delay = int(retry_after) if retry_after.isdecimal() else 2**attempt
+            if delay > 30:
+                raise
+            sleep(delay)
         except OSError:
             if attempt==2: raise
             sleep(2**attempt)

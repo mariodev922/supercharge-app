@@ -88,5 +88,15 @@
     "market": "PENGUUSDT",
     "kind": "Bullish commentary",
     "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "Skynetonsol",
+    "id": "2132210386073973203",
+    "title": "Project account posts a countdown teaser",
+    "reference": "https://solanacompass.com/news/solana-token-market-14-december-2026-anthropic-rises-as-banks-start-coverage-crypto-slides",
+    "market": "SKYNET / ANTHRP",
+    "kind": "Issuer-linked",
+    "mint": "2s9ycNwMgVCB4SWtXmTu14w1ospd88MVYZdHLVEHLdVC",
+    "pool": "FVGTd1d9B14Pru6siQvPaHtAp1qmDKjthZgK6aBoU5r9"
   }
 ]

@@ -1,4 +1,4 @@
-import {change,ranks,summary,repeats,verifiedWallet} from './kol-model.mjs?v=2'
+import {change,ranks,summary,repeats,verifiedWallet,checkpointStatus} from './kol-model.mjs?v=3'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -11,6 +11,7 @@ let names=[],rows=[],watched=new Map()
 try{watched=new Map(JSON.parse(localStorage.getItem(key)||'[]').filter(([h,v])=>valid(h)&&Array.isArray(v)))}catch{}
 function graph(r){
   const vs=labels.map((_,i)=>change(r,i))
+  if(checkpointStatus(r,0)==='pending')return '<p>The baseline minute is pending.</p>'
   if(vs[0]===null)return '<p>No starting quote for the baseline minute.</p>'
   const hi=Math.max(...vs,1),lo=Math.min(...vs,-1)
   const y=v=>18+84*(hi-v)/(hi-lo)
@@ -29,9 +30,10 @@ function card(r){
  return '<article><div class="row">'+link(r.handle)+'<small>'+date(r.ms)+'</small></div><h3>'+esc(r.title)+'</h3><strong>'+esc(r.market)+' · '+esc(r.kind)+'</strong>'+
  graph(r)+'<div class="stats">'+[1,2,3].map(i=>{
  const v=change(r,i)
- return '<div><small>'+labels[i]+'</small><b style="color:'+(v===null?'inherit':v<0?'#ff9baf':'#67efda')+'">'+pct(v)+'</b></div>'
+ const display=v===null && checkpointStatus(r,i)==='pending'?'Pending':pct(v)
+ return '<div><small>'+labels[i]+'</small><b style="color:'+(v===null?'inherit':v<0?'#ff9baf':'#67efda')+'">'+display+'</b></div>'
  }).join('')+'</div><div class="row"><a href="https://x.com/'+r.handle+'/status/'+r.id+'">Original X post ↗</a><a href="'+esc(r.reference)+'">Source ↗</a></div>'+
- '<details><summary>Check prices and Solana mint</summary>Baseline minute · '+date(r.anchor*1000)+'<br>'+r.points.map((p,i)=>labels[i]+' · '+(p?'<a href="'+esc(p.source)+'">'+p.price+(r.pool?' USD · GeckoTerminal':' USDT · Binance ZIP')+'</a>':'Unavailable')).join('<br>')+'<p><code>'+r.mint+'</code></p></details>'+
+ '<details><summary>Check prices and Solana mint</summary>Baseline minute · '+date(r.anchor*1000)+'<br>'+r.points.map((p,i)=>labels[i]+' · '+(p?'<a href="'+esc(p.source)+'">'+p.price+(r.pool?' USD · GeckoTerminal':' USDT · Binance ZIP')+'</a>':(checkpointStatus(r,i)==='pending'?'Pending':'Unavailable'))).join('<br>')+'<p><code>'+r.mint+'</code></p></details>'+
  '<nav>'+[['riskScanner','Risk scanner'],['holderAnalysis','Holders'],['walletMap','Wallet map']].map(([id,name])=>'<a href="'+base+id+'">'+name+'</a>').join('')+'</nav></article>'
 }
 function watch(){
