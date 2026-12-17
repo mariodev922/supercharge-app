@@ -41,3 +41,15 @@ test('structured restrictions veto duplicate links regardless of file order',()=
    }
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+test('RSS leads retain articles, suppress conflicts and exclude reviewed posts',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'kol-feed-'))
+ try{
+   const item=(slug,user,id)=>'<item><link>https://example.org/'+slug+'</link><description><![CDATA[https://x.com/'+user+'/status/'+id+']]></description></item>'
+   const a='1000000000000000000', b='1000000000000000001'
+   const file=join(dir,'sample.rss')
+   writeFileSync(file,'<rss><channel>'+item('one','mert',a)+item('two','MERT',a)+item('two','mert',b)+item('three','other',b)+item('four','alicharts','2102150990908584190')+'</channel></rss>')
+   const records=JSON.parse(execFileSync('python3',[fileURLToPath(new URL('./kol-feeds.py',import.meta.url)),file]))
+   assert.deepEqual(records,[{post:'https://x.com/mert/status/'+a,articles:['https://example.org/one','https://example.org/two'],inDirectory:true,reviewRequired:true}])
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})

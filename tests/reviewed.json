@@ -356,5 +356,32 @@
     "market": "PENGUUSDT",
     "kind": "Market commentary",
     "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+  },
+  {
+    "handle": "BigCheds",
+    "id": "2071728208228045047",
+    "title": "Describes a conditional bullish scenario for SOL",
+    "reference": "https://dailyhodl.com/2026/07/01/crypto-strategist-details-bullish-scenario-for-solana-says-sol-in-absolutely-massive-spot-heres-his-outlook/",
+    "market": "SOLUSDT",
+    "kind": "Bullish commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "SantimentData",
+    "id": "2071617423422455882",
+    "title": "Discusses an increase in Solana network activity",
+    "reference": "https://dailyhodl.com/2026/07/01/crypto-strategist-details-bullish-scenario-for-solana-says-sol-in-absolutely-massive-spot-heres-his-outlook/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112"
+  },
+  {
+    "handle": "Bluntz_Capital",
+    "id": "2041464859431481345",
+    "title": "Warns that the SOL correction may continue",
+    "reference": "https://dailyhodl.com/2026/04/08/crypto-strategist-warns-bitcoin-fighting-bearish-pattern-predicts-new-lows-for-solana/",
+    "market": "SOLUSDT",
+    "kind": "Market commentary",
+    "mint": "So11111111111111111111111111111111111111112"
   }
 ]

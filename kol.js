@@ -87,7 +87,7 @@ function watch(){
 }
 function metrics(group){
  const measured=group.filter(r=>r.kind!=='Market commentary')
- const note=group.length===measured.length?'':'<p class="note">Neutral market commentary stays in the history but is excluded from these calculations. '+measured.length+' posts remain.</p>'
+ const note=group.length===measured.length?'':'<p class="note">General market commentary stays in the history but is excluded from these calculations. '+measured.length+' posts remain.</p>'
 
  const windows=[1,2,3].map(i=>{
    const {n,wins,rate:winRate,mean}=summary(measured,i)
@@ -184,7 +184,7 @@ function compareToken(posts){
     '<table style="width:100%;table-layout:fixed" aria-label="Median price changes for @'+esc(first.handle)+' '+esc(first.kind)+'"><thead><tr><th>1h</th><th>24h</th><th>7d</th></tr></thead><tbody><tr>'+cells+'</tr></tbody></table>'+
     '<details><summary>See source posts ('+group.length+')</summary>'+group.map(row=>'<p><a href="#post-'+row.id+'">'+date(row.ms).slice(0,10)+' · '+esc(row.title)+'</a></p>').join('')+'</details></section>'
  }).join('')
- return '<article id="token-comparison"><h2>Compare accounts</h2><p>Median token price change after each account’s posts, grouped by post type. Neutral commentary is excluded. Each fraction shows how many posts have prices for that window.</p><p class="note">Posts cover different dates and may overlap. A single post shows one outcome. These figures cannot tell us what followers earned.</p>'+sections+'</article>'
+ return '<article id="token-comparison"><h2>Compare accounts</h2><p>Median token price change after each account’s posts, grouped by post type. General market commentary is excluded. Each fraction shows how many posts have prices for that window.</p><p class="note">Posts cover different dates and may overlap. A single post shows one outcome. These figures cannot tell us what followers earned.</p>'+sections+'</article>'
 }
 function tokenReport(mint){
  const posts=rows.filter(row=>row.mint===mint)
