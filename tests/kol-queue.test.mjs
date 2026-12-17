@@ -79,3 +79,21 @@ test('feed outages are distinguished from a successful empty review queue',()=>{
    }
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+test('private queue retains evidence across runs and quarantines changed attribution',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'kol-history-'))
+ try{
+   const file=join(dir,'page.xml'),state=join(dir,'queue.sqlite')
+   const run=(user,slug,...args)=>{
+     writeFileSync(file,'<rss><channel><item><link>https://example.org/'+slug+'</link><description>https://x.com/'+user+'/status/1000000000000000000</description></item></channel></rss>')
+     return JSON.parse(execFileSync('python3',[fileURLToPath(new URL('./kol-feeds.py',import.meta.url)),'--state',state,...args,file]))
+   }
+   assert.deepEqual(run('mert','a'),{new:1,updated:0,pending:1,conflicts:0})
+   assert.equal(run('MERT','a').new,0)
+   const more=run('mert','b','--show')
+   assert.equal(more.updated,1)
+   assert.equal(more.review[0].articles.length,2)
+   assert.equal(run('another','c').conflicts,1)
+   assert.deepEqual(run('mert','a','--show').review,[])
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})

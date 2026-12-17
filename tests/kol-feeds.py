@@ -1,8 +1,13 @@
 """Run python tests/kol-feeds.py for a read-only RSS review queue.
 Pass downloaded RSS files instead for offline use. Never publishes or saves feed text.
 Exit 2 means partial coverage, exit 1 means no usable feeds.
+Use --state /private/path/leads.sqlite outside the checkout for incremental review.
+Default output with state is counts only. Use --show locally to inspect pending links.
 A topic feed can contain unrelated assets. Check each post individually.
 """
+import argparse
+import os
+import sqlite3
 import html
 import json
 from pathlib import Path
@@ -64,7 +69,36 @@ def read_page(path, offline):
         '--max-time','20','--max-filesize',str(LIMIT),path])
 
 
-def main(paths):
+def incremental(path, batches, show):
+    path = Path(path).resolve()
+    if path.is_relative_to(ROOT):
+        raise ValueError('Keep the review database outside the repository')
+    reviewed = json.loads((ROOT/'tests/reviewed.json').read_text())
+    known = collector['processed_ids'](reviewed)
+    os.umask(0o077)
+    if path.exists() and (path.stat().st_mode & 0o077 or path.stat().st_nlink != 1):
+        raise ValueError('Review database must be a private file')
+    with sqlite3.connect(path) as db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('CREATE TABLE IF NOT EXISTS leads (pid TEXT, handle TEXT, article TEXT, PRIMARY KEY(pid,handle,article))')
+        db.executemany('DELETE FROM leads WHERE pid=?', [(pid,) for pid in known])
+        def snapshot():
+            return {r['post']: r for r in queue([db.execute('SELECT handle,pid,article FROM leads')])}
+        before = snapshot()
+        db.executemany('INSERT OR IGNORE INTO leads VALUES (?,?,?)',
+                       ((pid, handle, article) for batch in batches
+                        for handle, pid, article in batch if pid not in known))
+        after = snapshot()
+        result = dict(new=len(after.keys()-before.keys()),
+                      updated=sum(after[k]!=before[k] for k in after.keys() & before.keys()),
+                      pending=len(after),
+                      conflicts=db.execute('SELECT count(*) FROM (SELECT pid FROM leads GROUP BY pid HAVING count(DISTINCT handle)>1)').fetchone()[0])
+        if show:
+            result['review'] = list(after.values())
+        return result
+
+
+def main(paths, state=None, show=False):
     sources = paths or FEEDS
     batches = []
     for source in sources:
@@ -76,9 +110,14 @@ def main(paths):
     print(f'Feeds read: {len(batches)}/{len(sources)}', file=sys.stderr)
     if not batches:
         return 1
-    print(json.dumps(list(queue(batches)), indent=2))
+    print(json.dumps(incremental(state, batches, show) if state else list(queue(batches)), indent=2))
     return 0 if len(batches) == len(sources) else 2
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--state')
+    parser.add_argument('--show', action='store_true')
+    parser.add_argument('paths', nargs='*')
+    args = parser.parse_args()
+    sys.exit(main(args.paths, args.state, args.show))
