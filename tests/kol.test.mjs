@@ -115,3 +115,22 @@ test('neutral market observations cannot trigger repeated decline flags or ranki
  assert.deepEqual(repeats(neutral),[])
  assert.deepEqual(ranks(neutral),[])
 })
+
+import {rankingSamples} from '../kol-model.mjs'
+test('ranking explanations account for every review and match ranked posts',()=>{
+ const samples=rankingSamples(rows)
+ for(const [handle,sample] of samples){
+   const all=rows.filter(r=>r.handle.toLowerCase()===handle)
+   assert.deepEqual([...sample.posts,...sample.excluded.map(e=>e.row)].map(r=>r.id).sort(),all.map(r=>r.id).sort())
+   const ranked=ranks(rows).find(r=>r.handle===handle)
+   assert.equal(Boolean(ranked),sample.posts.length>=3)
+   if(ranked)assert.deepEqual(ranked.posts,sample.posts)
+ }
+})
+test('later winners never replace an unpriced earlier eligible call',()=>{
+ const row=rows.find(r=>r.kind==='Independent'&&Number.isFinite(change(r,2)))
+ const early={...row,ms:row.ms-1,points:[null,null,null,null]}
+ const sample=rankingSamples([row,early]).get(row.handle.toLowerCase())
+ assert.equal(sample.posts.length,0)
+ assert.deepEqual(sample.excluded.map(e=>e.reason),['24h return unavailable','Earlier eligible post for this token'])
+})

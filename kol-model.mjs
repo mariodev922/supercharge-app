@@ -32,17 +32,29 @@ export function checkpointStatus(row,index,now=Date.now()){
   const offset=[0,3600,86400,604800][index]
   return (row.anchor+offset+60)*1000>now?'pending':'unavailable'
 }
-export function ranks(rows){
-  const groups=new Map(),result=[]
+export function rankingSamples(rows){
+  const groups=new Map()
   for(const row of [...rows].sort((a,b)=>a.ms-b.ms)){
-    if(row.kind!=='Independent'||row.positionDisclosure==='position-disclosed'||!row.reference||!row.id)continue
     const key=row.handle.toLowerCase()
-    if(!groups.has(key))groups.set(key,new Map())
-    const tokens=groups.get(key)
-    if(!tokens.has(row.mint))tokens.set(row.mint,row)
+    if(!groups.has(key))groups.set(key,{seen:new Set(),posts:[],excluded:[]})
+    const {seen,posts,excluded}=groups.get(key)
+    let reason
+    if(row.positionDisclosure==='position-disclosed')reason='Position disclosed'
+    else if(row.kind!=='Independent')reason=row.kind||'Unclassified post'
+    else if(!row.reference||!row.id)reason='Missing evidence'
+    else if(seen.has(row.mint))reason='Earlier eligible post for this token'
+    else{
+      seen.add(row.mint)
+      if(!Number.isFinite(change(row,2)))reason='24h return unavailable'
+    }
+    if(reason)excluded.push({row,reason})
+    else posts.push(row)
   }
-  for(const [handle,tokens] of groups){
-    const posts=[...tokens.values()].filter(row=>Number.isFinite(change(row,2)))
+  return groups
+}
+export function ranks(rows){
+  const result=[]
+  for(const [handle,{posts}] of rankingSamples(rows)){
     const v=posts.map(row=>change(row,2)).sort((a,b)=>a-b),n=v.length
     if(n>=3)result.push({handle,posts,...summarizeReturns(v),score:(v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2})
   }

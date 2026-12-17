@@ -1,4 +1,4 @@
-import {watchSnapshot,watchChanges,postLookup,change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=11'
+import {rankingSamples,watchSnapshot,watchChanges,postLookup,change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=12'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -129,16 +129,21 @@ function metrics(group){
    const {n,wins,rate:winRate,mean}=summary(measured,i)
    return '<tr><td>'+labels[i]+'</td><td>'+(n?wins+'/'+n:'—')+'</td><td>'+rate(winRate)+'</td><td>'+pct(mean)+'</td></tr>'
  }).join('')
- return '<article><strong>POST OUTCOMES</strong><h2>'+group.length+' reviewed '+(group.length===1?'post':'posts')+'</h2>'+note+'<table><thead><tr><th>After</th><th>Up / priced</th><th>Win rate</th><th>Avg. change</th></tr></thead><tbody>'+windows+'</tbody></table><p>Win rate is the share of priced posts followed by a gain. Average change weights every priced post equally. Flat prices count as non-wins. Repeats can overlap.</p>'+
+ return '<article><strong>POST OUTCOMES</strong><h2>'+group.length+' reviewed '+(group.length===1?'post':'posts')+'</h2>'+note+'<table><thead><tr><th>After</th><th>Up / priced</th><th>Win rate</th><th>Avg. change</th></tr></thead><tbody>'+windows+'</tbody></table><p>These figures include repeat posts and bullish commentary. Win rate is the share of priced posts followed by a gain. Average change weights every priced post equally. Flat prices count as non-wins. Repeats can overlap.</p>'+
  repeats(group).map(r=>'<p class="note">'+link(r.handle)+' · '+esc(r.market)+' fell over 24h after '+r.negative+' of '+r.total+' priced posts about this token. This does not establish cause.</p>').join('')+'</article>'
 }
-function rankingEvidence(handle){
- const ranking=leaderboard.find(entry=>entry.handle===handle)
- if(!ranking)return ''
- return '<details><summary>Posts counted in the 24h ranking · '+ranking.n+'</summary>'+
- '<table><thead><tr><th scope="col">Market and post date</th><th scope="col">24h return</th></tr></thead><tbody>'+
- ranking.posts.map(row=>'<tr><th scope="row"><a href="#post-'+row.id+'">'+esc(row.market)+' · '+date(row.ms).slice(0,10)+'</a></th>'+
- '<td>'+pct(change(row,2))+'</td></tr>').join('')+'</tbody></table></details>'
+function rankingEvidence(handle,group){
+ const {posts,excluded}=rankingSamples(group).get(handle)
+ const rank=leaderboard.findIndex(entry=>entry.handle===handle)
+ const title=rank<0?'Unranked · '+posts.length+' of 3 required tokens':
+   'Rank #'+(rank+1)+' · '+pct(leaderboard[rank].score)+' median at 24h'
+ const postLink=row=>'<a href="#post-'+row.id+'">'+esc(row.market)+' · '+date(row.ms).slice(0,10)+'</a>'
+ return '<article id="ranking-evidence"><strong>24H LEADERBOARD</strong><h2>'+title+'</h2>'+
+ '<p>Only the earliest eligible independent call per token counts. A 24h return is required for at least three distinct tokens.</p>'+
+ (posts.length?'<table aria-label="Eligible calls"><thead><tr><th>Market and date</th><th>24h return</th></tr></thead><tbody>'+
+ posts.map(row=>'<tr><th scope="row">'+postLink(row)+'</th><td>'+pct(change(row,2))+'</td></tr>').join('')+'</tbody></table>':'')+
+ (excluded.length?'<details><summary>Why '+excluded.length+(excluded.length===1?' post was':' posts were')+' excluded</summary>'+
+ excluded.map(({row,reason})=>'<p>'+postLink(row)+'<br>'+esc(reason)+'</p>').join('')+'</details>':'')+'</article>'
 }
 const unconfirmed=new Set()
 function walletPanel(handle,group){
@@ -264,7 +269,7 @@ function render(){
  }
 
  $('#feed').innerHTML=h&&!known?'<h2>No reviewed posts found</h2><p>Coverage is limited. This says nothing about the account’s activity.</p><a href="/kol">All posts</a>':
- (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div>'+walletPanel(known,group)+'<a href="/kol">← All posts</a>'+(group.length?metrics(group)+rankingEvidence(h):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
+ (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div>'+walletPanel(known,group)+'<a href="/kol">← All posts</a>'+(group.length?rankingEvidence(h,group)+metrics(group):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
  if(h&&known)bindWallets(known)
  if($('#follow'))$('#follow').onclick=()=>update(h,watched.has(h))
  if($('#share'))$('#share').onclick=()=>shareReport('@'+h)
