@@ -104,8 +104,50 @@ function rankingEvidence(handle){
  ranking.posts.map(row=>'<tr><th scope="row"><a href="#post-'+row.id+'">'+esc(row.market)+' · '+date(row.ms).slice(0,10)+'</a></th>'+
  '<td>'+pct(change(row,2))+'</td></tr>').join('')+'</tbody></table></details>'
 }
-async function activity(address){
- const out=$('#transactions')
+const unconfirmed=new Set()
+function walletPanel(handle,group){
+ const wallets=new Map()
+ for(const {wallet} of group)if(wallet&&!wallets.has(wallet.address))wallets.set(wallet.address,wallet)
+ const cards=[...wallets.values()].map(w=>'<section style="overflow-wrap:anywhere"><code>'+w.address+'</code><p><a href="'+esc(w.proof)+'">Public disclosure ↗</a> · <a href="https://solscan.io/account/'+w.address+'">Solscan ↗</a></p><button data-wallet="'+w.address+'">Check recent activity</button><p role="status" aria-live="polite"></p></section>').join('')
+ return '<article><strong>Wallet transparency</strong>'+
+ (cards?'<p>Signed disclosures · '+wallets.size+'. A signature shows control at signing time. Activity alone cannot establish why a transaction happened.</p>'+cards:unconfirmed.has(handle.toLowerCase())?'':'<p>No verified public link on file</p>')+
+ (unconfirmed.has(handle.toLowerCase())?'<p>Some disclosures could not be verified in this browser. Those addresses are hidden.</p>':'')+
+ '<details><summary>How to disclose a wallet</summary><p>Only for the owner of @'+esc(handle)+'. Enter a public Solana address to prepare the exact message locally. This page never connects to your wallet. Never enter a private key or seed phrase.</p>'+
+ '<label>Public Solana address<input id="public-key" style="width:100%;box-sizing:border-box" autocomplete="off" spellcheck="false" autocapitalize="none"></label><p id="proof-text" style="overflow-wrap:anywhere" role="status"></p><button type="button" id="copy-proof" style="display:none" hidden>Copy message</button><span id="copy-result" role="status"></span>'+
+ '<p>Check the handle and address before signing a plain text message in your own wallet. Never approve a transaction for this. Publishing the message and Base64 signature on your X account publicly links your identity and wallet. Inclusion requires manual review.</p></details></article>'
+}
+function bindWallets(handle){
+ for(const button of document.querySelectorAll('[data-wallet]')){
+   button.onclick=async()=>{
+     button.disabled=true
+     try{await activity(button.dataset.wallet,button.nextElementSibling)}
+     finally{button.disabled=false}
+   }
+ }
+ const field=$('#public-key')
+ if(!field)return
+ const output=$('#proof-text'),copy=$('#copy-proof'),result=$('#copy-result')
+ field.oninput=()=>{
+   const address=field.value.trim()
+   let size=0
+   if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)){
+     let n=0n
+     for(const digit of address)n=n*58n+BigInt('123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'.indexOf(digit))
+     size=address.match(/^1*/)[0].length
+     while(n){size++;n/=256n}
+   }
+   result.textContent=''
+   copy.hidden=size!==32;copy.style.display=copy.hidden?'none':'inline-block'
+   output.textContent=size===32?'SUPERCHARGE wallet disclosure for @'+handle.toLowerCase()+' on Solana: '+address:address?'Check the public address.':''
+ }
+ copy.onclick=async()=>{
+   if(copy.hidden)return
+   const message=output.textContent
+   try{await navigator.clipboard.writeText(message);if(output.textContent===message)result.textContent=' Copied'}
+   catch{result.textContent=' Select the message above to copy it.'}
+ }
+}
+async function activity(address,out){
  out.textContent='Checking recent activity…'
  try{
    const res=await fetch('/api/wallet-activity?wallet='+encodeURIComponent(address))
@@ -184,10 +226,10 @@ function render(){
    watch()
    return
  }
- const wallet=group.find(r=>r.wallet?.verified===true&&r.wallet?.proof?.startsWith('https://')&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.wallet.address))?.wallet
+
  $('#feed').innerHTML=h&&!known?'<h2>No reviewed posts found</h2><p>Coverage is limited. This says nothing about the account’s activity.</p><a href="/kol">All posts</a>':
- (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div><p>Wallet · '+(wallet?'<a href="'+esc(wallet.proof)+'">'+wallet.address+' ↗</a><br><button id="activity">Check recent activity</button><span id="transactions" role="status"></span>':'No verified public link on file')+'</p><a href="/kol">← All posts</a>'+(group.length?metrics(group)+rankingEvidence(h):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
- if($('#activity'))$('#activity').onclick=()=>activity(wallet.address)
+ (h?'<div class="row"><h2>@'+known+'</h2><nav><button id="share">Share report</button><button id="follow">'+(watched.has(h)?'Unwatch':'Watch')+'</button></nav></div>'+walletPanel(known,group)+'<a href="/kol">← All posts</a>'+(group.length?metrics(group)+rankingEvidence(h):'<p>No reviewed posts yet. You can watch this handle for updates.</p>'):'<h2>Public post history · '+rows.length+'</h2>')+group.map(card).join('')
+ if(h&&known)bindWallets(known)
  if($('#follow'))$('#follow').onclick=()=>update(h,watched.has(h))
  if($('#share'))$('#share').onclick=()=>shareReport('@'+h)
  watch()
@@ -233,7 +275,7 @@ try{
  if(!response.ok)throw Error()
  rows=await response.json()
  if(!rows.every(r=>valid(r.handle)&&/^\d+$/.test(r.id)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.mint)&&r.reference.startsWith('https://')&&r.points.every(p=>!p||(r.pool ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.pool) && p.source.startsWith('https://api.geckoterminal.com/api/v2/networks/solana/pools/'+r.pool+'/ohlcv/minute?') : p.source.startsWith('https://data.binance.vision/')))))throw Error()
- for(const row of rows)if(row.wallet&&!await verifiedWallet(row.handle,row.wallet))delete row.wallet
+ for(const row of rows)if(row.wallet&&!await verifiedWallet(row.handle,row.wallet)){unconfirmed.add(row.handle.toLowerCase());delete row.wallet}
  const directory=await fetch('/kol-directory.json',{cache:'no-store'}).then(r=>r.json())
  names=[...new Map([...directory.flatMap(source=>source.handles),...rows.map(r=>r.handle)].filter(valid).map(h=>[h.toLowerCase(),h])).values()].sort((a,b)=>a.localeCompare(b))
  $('#coverage summary').textContent='Browse '+names.length+' accounts · '+new Set(rows.map(r=>r.handle.toLowerCase())).size+' with reviewed posts'
