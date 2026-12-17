@@ -88,11 +88,25 @@ def exported_posts(blob, blocked=None, hints=None):
     yield from LINK.findall(html.unescape(blob.replace(r'\/', '/')))
 
 
+def processed_ids(reviewed):
+    # Apply editorial decisions to exact posts only, never entire accounts.
+    exclusions = json.loads((ROOT/'tests/kol-exclusions.json').read_text())
+    if not isinstance(exclusions, dict) or any(
+        not POST_ID.fullmatch(pid) or not isinstance(reason, str) or not reason.strip()
+        for pid, reason in exclusions.items()
+    ):
+        raise ValueError('Invalid KOL exclusion list')
+    known = {row['id'] for row in reviewed}
+    if known.intersection(exclusions):
+        raise ValueError('Resolve conflicting review decisions before collection')
+    return known.union(exclusions)
+
+
 def collect(paths, triage=False):
     blocked = set()
     hints = {} if triage else None
     reviewed = json.loads((ROOT/'tests/reviewed.json').read_text())
-    known = {row['id'] for row in reviewed}
+    known = processed_ids(reviewed)
     directory = json.loads((ROOT/'kol-directory.json').read_text())
     handles = {handle.lower() for source in directory for handle in source['handles']}
     handles.update(row['handle'].lower() for row in reviewed)

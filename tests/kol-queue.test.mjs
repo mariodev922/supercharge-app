@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {execFileSync} from 'node:child_process'
+import {execFileSync,spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 test('batch exports deduplicate links and suppress private, conflicting and reviewed posts',()=>{
@@ -51,5 +51,31 @@ test('RSS leads retain articles, suppress conflicts and exclude reviewed posts',
    writeFileSync(file,'<rss><channel>'+item('one','mert',a)+item('two','MERT',a)+item('two','mert',b)+item('three','other',b)+item('four','alicharts','2102150990908584190')+'</channel></rss>')
    const records=JSON.parse(execFileSync('python3',[fileURLToPath(new URL('./kol-feeds.py',import.meta.url)),file]))
    assert.deepEqual(records,[{post:'https://x.com/mert/status/'+a,articles:['https://example.org/one','https://example.org/two'],inDirectory:true,reviewRequired:true}])
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('feed outages are distinguished from a successful empty review queue',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'kol-health-'))
+ try{
+   const run=(script,...paths)=>spawnSync('python3',[fileURLToPath(new URL(script,import.meta.url)),...paths],{encoding:'utf8'})
+   const valid=join(dir,'valid.xml'), broken=join(dir,'broken.xml')
+   const rss=id=>'<rss><channel><item><link>https://example.org/story</link><description>https://x.com/Bluntz_Capital/status/'+id+'</description></item></channel></rss>'
+   writeFileSync(valid,rss('2041462741547053407'))
+   writeFileSync(broken,'<rss>')
+   const empty=run('./kol-feeds.py',valid)
+   assert.equal(empty.status,0)
+   assert.deepEqual(JSON.parse(empty.stdout),[])
+   assert.deepEqual(JSON.parse(run('./collect-kol.py',valid).stdout),[])
+   const failed=run('./kol-feeds.py',broken)
+   assert.equal(failed.status,1)
+   assert.equal(failed.stdout,'')
+   writeFileSync(valid,rss('1000000000000000000'))
+   for(const files of [[valid,broken],[broken,valid]]){
+     const partial=run('./kol-feeds.py',...files)
+     assert.equal(partial.status,2)
+     assert.match(partial.stderr,/Feeds read: 1\/2/)
+     assert.equal(JSON.parse(partial.stdout).length,1)
+     assert.ok(JSON.parse(partial.stdout)[0].reviewRequired)
+   }
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
