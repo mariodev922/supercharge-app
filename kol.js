@@ -66,10 +66,46 @@ function card(r){
  '<details><summary>Check prices and Solana mint</summary>'+labels.map((_,i)=>quoteDetails(r,i)).join('')+'<p><code>'+r.mint+'</code></p></details>'+
  '<nav><a href="'+url(r.handle)+'&post='+r.id+'">Post report</a>'+[['riskScanner','Risk scanner'],['holderAnalysis','Holders'],['walletMap','Wallet map']].map(([id,name])=>'<a href="'+base+id+'">'+name+'</a>').join('')+'</nav></article>'
 }
+let watchRows=[],checking=false,lastCheck=0
+const interval=5*60*1000
+function validateWatchRows(data){
+ if(!Array.isArray(data)||!data.length||!data.every(r=>typeof r.handle==='string'&&valid(r.handle)&&
+   typeof r.reference==='string'&&r.reference.startsWith('https://')&&(!r.pool||/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.pool))&&
+   typeof r.id==='string'&&/^\d{17,20}$/.test(r.id)&&typeof r.title==='string'&&
+   typeof r.mint==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.mint)&&
+   Array.isArray(r.points)&&r.points.length===4&&r.points.every(p=>p===null||
+   (Number.isFinite(p.price)&&p.price>0&&typeof p.source==='string'&&
+   (r.pool?p.source.startsWith('https://api.geckoterminal.com/api/v2/networks/solana/pools/'+r.pool+'/ohlcv/minute?'):p.source.startsWith('https://data.binance.vision/'))))))throw Error()
+ return data
+}
+async function checkWatches(manual=false){
+ if(!watched.size||checking||document.hidden||(!manual&&Date.now()-lastCheck<interval))return
+ checking=true
+ lastCheck=Date.now()
+ const button=$('#check-watches'),status=$('#watch-status')
+ button.disabled=true
+ status.textContent='Checking reviewed posts…'
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),15000)
+ try{
+   const response=await fetch('/kol-data.json',{cache:'no-store',signal:controller.signal})
+   if(!response.ok)throw Error()
+   watchRows=validateWatchRows(await response.json())
+   watch()
+   status.textContent='Alerts checked · '+date(Date.now())+($('#alerts').childElementCount?' · Open a post for the latest report.':' · No unread updates.')
+ }catch{
+   status.textContent='Check failed. Previous alerts retained. Try again.'
+ }finally{
+   clearTimeout(timeout)
+   button.disabled=false
+   checking=false
+ }
+}
 function watch(){
+ $('#watch-controls').hidden=!watched.size
  $('#watchlist').innerHTML=[...watched.keys()].map(h=>link(h)+'<br>').join('')
  $('#alerts').innerHTML=[...watched].map(([h,ids])=>{
- const group=rows.filter(r=>r.handle.toLowerCase()===h)
+ const group=watchRows.filter(r=>r.handle.toLowerCase()===h)
  const updates=watchChanges(group,ids)
  if(!ids.includes('windows-v1')){
    // Establish a baseline for old watches without acknowledging unread posts.
@@ -242,10 +278,12 @@ async function shareReport(label){
 function update(h,remove){
  const next=new Map(watched)
  if(remove)next.delete(h)
- else next.set(h,watchSnapshot(rows.filter(r=>r.handle.toLowerCase()===h)))
+ else next.set(h,watchSnapshot(watchRows.filter(r=>r.handle.toLowerCase()===h)))
  try{localStorage.setItem(key,JSON.stringify([...next]))}catch{$('#status').textContent='Browser storage unavailable.';return}
  watched=next
- render()
+ $('#watch-status').textContent=''
+ if(remove||!$('#alerts').querySelector('[data-read="'+h+'"]'))render()
+ else watch()
 }
 $('#alerts').onclick=e=>{if(e.target.dataset.read)update(e.target.dataset.read,false)}
 $('form').onsubmit=e=>{
@@ -273,8 +311,7 @@ $('form').onsubmit=e=>{
 try{
  const response=await fetch('/kol-data.json',{cache:'no-store'})
  if(!response.ok)throw Error()
- rows=await response.json()
- if(!rows.every(r=>valid(r.handle)&&/^\d+$/.test(r.id)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.mint)&&r.reference.startsWith('https://')&&r.points.every(p=>!p||(r.pool ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.pool) && p.source.startsWith('https://api.geckoterminal.com/api/v2/networks/solana/pools/'+r.pool+'/ohlcv/minute?') : p.source.startsWith('https://data.binance.vision/')))))throw Error()
+ rows=validateWatchRows(await response.json())
  for(const row of rows)if(row.wallet&&!await verifiedWallet(row.handle,row.wallet)){unconfirmed.add(row.handle.toLowerCase());delete row.wallet}
  const directory=await fetch('/kol-directory.json',{cache:'no-store'}).then(r=>r.json())
  names=[...new Map([...directory.flatMap(source=>source.handles),...rows.map(r=>r.handle)].filter(valid).map(h=>[h.toLowerCase(),h])).values()].sort((a,b)=>a.localeCompare(b))
@@ -301,7 +338,15 @@ try{
    '<div><dt>Average</dt><dd>'+pct(r.mean)+'</dd></div>'+
    '<div><dt>Win rate</dt><dd>'+rate(r.rate)+' ('+r.wins+'/'+r.n+')</dd></div></dl></div>'
  ).join('')||'<b>No qualifying accounts yet</b>'
+ watchRows=rows
+ lastCheck=Date.now()
+ const info=$('#watchlist').previousElementSibling
+ info.textContent=info.textContent.replace('Reload this page to check on this browser.', 'Alerts check every five minutes while this tab is visible. Open a post to see its latest report.')
+ $('#alerts').insertAdjacentHTML('afterend','<div id="watch-controls" hidden><button type="button" id="check-watches">Check watches now</button> <p role="status" id="watch-status"></p></div>')
+ $('#check-watches').onclick=()=>checkWatches(true)
  render()
+ setInterval(()=>checkWatches(),30000)
+ document.addEventListener('visibilitychange',()=>checkWatches())
  window.addEventListener('storage',event=>{
    if(event.key!==key)return
    try{watched=new Map(JSON.parse(event.newValue||'[]').filter(([h,v])=>valid(h)&&Array.isArray(v)))}catch{return}
