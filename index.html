@@ -1318,15 +1318,13 @@ const pepeSpotlight = {
 };
 
 const featuredBoostListings = [
-  { name: "Hogecoin", symbol: "HOGE", tokenMint: "FVzqGqRmr4UH1Fif6dewmwbJ1p4YUZCu8dcw4Efopump" },
-  { name: "Catecoin", symbol: "CATE", tokenMint: "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump" },
-  { name: "Claudia", symbol: "CLAUDIA", tokenMint: "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM" }
+  { name: "Starknet", symbol: "STRK", chain: "ethereum", source: "Ethereum", tokenMint: "0xca14007eff0db1f8135f4c25b34de49ab0d42766" },
+  { name: "Venice Token", symbol: "VVV", chain: "base", source: "Base", tokenMint: "0xacfe6019ed1a7dc6f7b508c02d1b04ec88cc21bf" },
+  { name: "Ondo", symbol: "ONDO", chain: "ethereum", source: "Ethereum", tokenMint: "0xfaba6f8e4a5e8ab82f62fe7c39859fa577269be3" }
 ].map(token => ({
   ...token,
-  chain: "solana",
-  source: "Solana",
   badge: "Featured",
-  endsAt: Date.parse("2026-12-12T14:28:00Z") / 1000
+  endsAt: Date.parse("2026-12-21T22:15:00Z") / 1000
 }));
 
 function getBoostDisplayListings() {
@@ -1462,7 +1460,7 @@ function createBoostListingRow(listing, openListings) {
 async function refreshBoostListingMarkets(refresh) {
   const listings = getBoostDisplayListings();
   const requests = [];
-  for (const chain of ["solana", "ethereum"]) {
+  for (const chain of ["solana", "ethereum", "base"]) {
     const mints = [...new Set(listings
       .filter(listing => (listing.chain || "solana") === chain && listing.endsAt * 1000 > Date.now())
       .map(listing => listing.tokenMint))];
@@ -1474,7 +1472,7 @@ async function refreshBoostListingMarkets(refresh) {
         const pairs = await response.json();
         if (refresh !== boostSponsoredRefresh || !Array.isArray(pairs)) return;
         const markets = new Map();
-        const addressKey = address => chain === "ethereum" ? address.toLowerCase() : address;
+        const addressKey = address => chain === "solana" ? address : address.toLowerCase();
         const tokensByAddress = new Map(batch.map(mint => [addressKey(mint), mint]));
         for (const pair of pairs) {
           const address = pair?.baseToken?.address;
