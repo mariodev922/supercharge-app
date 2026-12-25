@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Pick the clue you’d investigate first in three fictional crypto token scenarios. A free challenge by SUPERCHARGE.">
+<title>Spot the Risk | A SUPERCHARGE challenge</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#19375f,#071327 68%);min-height:100vh;color:#eef7ff;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 28px,540px);margin:0 auto;padding:32px 0}
+.brand{display:inline-flex;align-items:center;min-height:44px;color:#73d7ff;font-weight:750;text-decoration:none}
+.section-link{display:inline-flex;align-items:center;min-height:44px;color:#73d7ff;font-weight:650;text-underline-offset:3px}
+.card{background:#102747;border:1px solid #315982;border-radius:20px;padding:clamp(18px,5vw,30px)}
+.card p{color:#b6c9e2}
+button{font:inherit;font-weight:700;color:#061426;background:#62cbff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.secondary-action{background:#193e64;color:#bceaff}
+button:focus-visible,a:focus-visible{outline:2px solid #72d4ff;outline-offset:3px}
+#riskGameProgress{color:#73d7ff;font-weight:700}
+#riskGameQuestion{font-weight:700}
+#riskGameFinish:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.risk-game{margin-top:14px;border-color:#2d6c8e}
+.risk-game h2{color:#e6f5ff;margin:0}
+.risk-game-options{display:grid;gap:8px;margin:12px 0}
+.risk-game-option{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;border:1px solid #315982;border-radius:10px;background:#0c2040;cursor:pointer}
+.risk-game-option input{width:auto;margin:0;accent-color:#39bfff}
+.risk-game-option:focus-within{outline:2px solid #72d4ff;outline-offset:2px}
+.risk-game-option strong{margin-left:auto;color:#a6e3ff;text-align:right}
+.risk-game fieldset{border:0;padding:0;margin:0;min-width:0}
+.risk-game button{min-height:44px}
+.risk-game [role="status"]{margin-top:12px;line-height:1.5}
+#spot-the-risk{scroll-margin-top:66px}
+
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/">⚡ SUPERCHARGE</a>
+  <section id="spot-the-risk" class="risk-game card" aria-labelledby="riskGameTitle">
+      <h1 id="riskGameTitle">Spot the Risk</h1>
+      <p>Three fictional tokens. Pick the clue you’d investigate first.</p>
+      <p id="riskGameProgress"></p>
+      <form id="riskGameForm">
+        <fieldset>
+          <legend id="riskGameQuestion"></legend>
+          <div id="riskGameOptions" class="risk-game-options"></div>
+        </fieldset>
+        <button type="submit">Check my answer</button>
+      </form>
+      <div id="riskGameFeedback" role="status" aria-atomic="true"></div>
+      <button id="riskGameNext" type="button" hidden>Next round</button>
+      <div id="riskGameFinish" hidden>
+        <a class="section-link" href="/#riskScanner">Try the Risk Scanner</a>
+        <button id="riskGameReplay" class="secondary-action" type="button">Play again</button>
+      </div>
+    </section>
+</main>
+<script>
+(() => {
+  const rounds = [
+    {
+      token: "Orbit Berry",
+      values: ["$8 million", "$16,000", "17%"],
+      answer: 1,
+      explanation: "The selected pool holds $16,000 in liquidity, just 0.2% of the market cap. Check other pools and how much the price would move on a trade."
+    },
+    {
+      token: "Cloud Koi",
+      values: ["$3 million", "$240,000", "74%"],
+      answer: 2,
+      explanation: "The top 10 token accounts hold 74% of supply. Check which accounts belong to pools or exchanges and whether one owner controls several accounts."
+    },
+    {
+      token: "Neon Acorn",
+      values: ["Not available", "$120,000", "22%"],
+      answer: 0,
+      explanation: "The market cap is missing. Check whether circulating supply and price can be verified before comparing liquidity with valuation."
+    }
+  ];
+  const labels = ["Market cap", "Selected pool liquidity", "Top 10 token accounts"];
+  const form = document.getElementById("riskGameForm");
+  const progress = document.getElementById("riskGameProgress");
+  const question = document.getElementById("riskGameQuestion");
+  const options = document.getElementById("riskGameOptions");
+  const feedback = document.getElementById("riskGameFeedback");
+  const next = document.getElementById("riskGameNext");
+  const finish = document.getElementById("riskGameFinish");
+  let roundIndex = 0;
+  let score = 0;
+  let answered = false;
+
+  function showRound(focus = false) {
+    const round = rounds[roundIndex];
+    answered = false;
+    form.hidden = false;
+    form.querySelector("button").disabled = false;
+    form.querySelector("fieldset").disabled = false;
+    progress.textContent = "Round " + (roundIndex + 1) + " of " + rounds.length;
+    question.textContent = round.token + " — where would you start?";
+    feedback.textContent = "";
+    next.hidden = true;
+    finish.hidden = true;
+    options.replaceChildren(...labels.map((label, index) => {
+      const option = document.createElement("label");
+      option.className = "risk-game-option";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "riskClue";
+      input.value = String(index);
+      input.required = true;
+      const value = document.createElement("strong");
+      value.textContent = round.values[index];
+      option.append(input, label, value);
+      return option;
+    }));
+    if (focus) options.querySelector("input").focus();
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const selected = new FormData(form).get("riskClue");
+    if (answered || selected === null) return;
+    answered = true;
+    const round = rounds[roundIndex];
+    const correct = Number(selected) === round.answer;
+    score += Number(correct);
+    feedback.textContent = (correct ? "Good call. " : "I’d start with " + labels[round.answer].toLowerCase() + ". ") + round.explanation;
+    form.querySelector("fieldset").disabled = true;
+    form.querySelector("button").disabled = true;
+    next.textContent = roundIndex === rounds.length - 1 ? "See score" : "Next round";
+    next.hidden = false;
+    next.focus();
+  });
+
+  next.addEventListener("click", () => {
+    if (!answered) return;
+    if (roundIndex < rounds.length - 1) {
+      roundIndex += 1;
+      showRound(true);
+      return;
+    }
+    form.hidden = true;
+    next.hidden = true;
+    progress.textContent = "You scored " + score + " out of " + rounds.length + ".";
+    feedback.textContent = "The clues tell you what to investigate. A single number can’t establish whether a token is safe.";
+    finish.hidden = false;
+    finish.querySelector("a").focus();
+  });
+
+  document.getElementById("riskGameReplay").addEventListener("click", () => {
+    roundIndex = 0;
+    score = 0;
+    showRound(true);
+  });
+  showRound();
+})();
+</script>
+</body>
+</html>
