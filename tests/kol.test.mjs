@@ -134,3 +134,16 @@ test('later winners never replace an unpriced earlier eligible call',()=>{
  assert.equal(sample.posts.length,0)
  assert.deepEqual(sample.excluded.map(e=>e.reason),['24h return unavailable','Earlier eligible post for this token'])
 })
+
+import {snapshotCoverage} from '../kol-model.mjs'
+test('latest recorded quote is independent of post order and missing baseline',()=>{
+ const a={ms:1000,anchor:60,points:[null,null,null,{price:2}]}
+ const b={ms:61000,anchor:120,points:[{price:1},null,null,null]}
+ assert.deepEqual(snapshotCoverage([b,a],604860000),{post:61000,quote:604860000,baselines:1})
+ assert.deepEqual(snapshotCoverage([a,b],130000),{post:61000,quote:120000,baselines:1})
+})
+test('unknown dates stay unknown and invalid quotes do not advance coverage',()=>{
+ assert.deepEqual(snapshotCoverage([],1000),{post:null,quote:null,baselines:0})
+ assert.deepEqual(snapshotCoverage([{ms:1,anchor:60,points:[{price:0},null,null,null]}],90000),
+  {post:1,quote:null,baselines:0})
+})
