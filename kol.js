@@ -1,4 +1,4 @@
-import {rankingSamples,watchSnapshot,watchChanges,postLookup,change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=12'
+import {snapshotCoverage,rankingSamples,watchSnapshot,watchChanges,postLookup,change,ranks,summary,repeats,verifiedWallet,checkpointStatus,searchHandle,matchingTokens,tokenSymbol} from './kol-model.mjs?v=13'
 const $=s=>document.querySelector(s), input=$('input'), key='sc.kol.watch.1'
 const valid=s=>/^[a-z0-9_]{1,15}$/i.test(s)
 const url=h=>'/kol?x='+encodeURIComponent(h)
@@ -318,6 +318,12 @@ try{
  if(!response.ok)throw Error()
  rows=validateWatchRows(await response.json())
  for(const row of rows)if(row.wallet&&!await verifiedWallet(row.handle,row.wallet)){unconfirmed.add(row.handle.toLowerCase());delete row.wallet}
+ const {post,quote,baselines}=snapshotCoverage(rows)
+ const day=ms=>ms?date(ms).slice(0,10):'unavailable'
+ const snapshot=$('#snapshot')
+ snapshot.textContent='Reviewed history (UTC) · Latest post '+day(post)+' · Latest recorded price '+day(quote)+
+   ' · Starting prices '+baselines+' / '+rows.length+'. Collection time unknown. Alert checks only read published data.'
+ snapshot.hidden=false
  const directory=await fetch('/kol-directory.json',{cache:'no-store'}).then(r=>r.json())
  names=[...new Map([...directory.flatMap(source=>source.handles),...rows.map(r=>r.handle)].filter(valid).map(h=>[h.toLowerCase(),h])).values()].sort((a,b)=>a.localeCompare(b))
  $('#coverage summary').textContent='Browse '+names.length+' accounts · '+new Set(rows.map(r=>r.handle.toLowerCase())).size+' with reviewed posts'

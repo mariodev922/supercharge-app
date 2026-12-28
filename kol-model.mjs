@@ -127,3 +127,20 @@ export function postLookup(value){
  const id=/\/status\/(\d{17,20})\/?$/i.exec(new URL(value).pathname)?.[1]
  return id?{handle,id}:null
 }
+
+export function snapshotCoverage(rows,now=Date.now()){
+  let post=null,quote=null,baselines=0
+  for(const r of rows){
+    if(!Number.isSafeInteger(r.ms)||r.ms<=0||r.ms>now)continue
+    post=Math.max(post,r.ms)
+    if(!Number.isSafeInteger(r.anchor)||r.anchor*1000<=r.ms)continue
+    for(const [i,offset] of [0,3600,86400,604800].entries()){
+      const time=(r.anchor+offset)*1000
+      const price=r.points[i]?.price
+      if(time>now||!Number.isFinite(price)||price<=0)continue
+      quote=Math.max(quote,time)
+      if(i===0)baselines++
+    }
+  }
+  return {post,quote,baselines}
+}
