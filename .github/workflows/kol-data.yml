@@ -8,12 +8,15 @@ on:
       - 'tests/reviewed.json'
       - '.github/workflows/kol-data.yml'
   workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * *"
 
 permissions:
   contents: read
 
 jobs:
   validate:
+    if: github.event_name != 'schedule' || github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -52,3 +55,28 @@ jobs:
           path: kol-data.json
           if-no-files-found: error
           retention-days: 7
+
+  review-feed:
+    if: github.event_name == 'schedule' && github.event.repository.private == false
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect public links and audit stored checkpoint coverage
+        run: |
+          python3 tests/kol_feed.py > "$RUNNER_TEMP/leads.json"
+          python3 tests/refresh-kol.py --audit > "$RUNNER_TEMP/coverage.json"
+          {
+            echo '### Unreviewed news links only'
+            echo 'These links do not establish promotion, payment or wallet ownership.'
+            echo '~~~json'
+            cat "$RUNNER_TEMP/leads.json"
+            echo '~~~'
+            echo '### Stored price audit'
+            echo '~~~json'
+            cat "$RUNNER_TEMP/coverage.json"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"

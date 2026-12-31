@@ -51,12 +51,12 @@ class RefreshPricingTest(unittest.TestCase):
         self.output = self.root/'kol-data.json'
         self.record = dict(id='2015928993430540444', mint=MINT, pool=POOL, market='BONK / SOL')
         self.review.write_text(json.dumps([self.record]))
-        self.baseline = dict(price=1.0, source='baseline')
+        self.baseline = dict(price=1.0, source=pricing.dex_url(POOL, MINT, MINUTE))
         self.output.write_text(json.dumps([dict(self.record, anchor=MINUTE, points=[self.baseline,None,None,None])]))
         self.clock = dt.datetime.fromtimestamp(MINUTE+3660, dt.timezone.utc)
 
     def test_refresh_preserves_baseline_and_fetches_only_mature_missing_checkpoint(self):
-        followup = dict(price=1.2, source='followup')
+        followup = dict(price=1.2, source=pricing.dex_url(POOL, MINT, MINUTE+3600))
         with patch.object(pricing, 'root', self.root), patch.object(pricing, 'dex_point', return_value=followup) as fetch:
             pricing.build(self.clock)
             fetch.assert_called_once_with(POOL, MINT, MINUTE+3600)
